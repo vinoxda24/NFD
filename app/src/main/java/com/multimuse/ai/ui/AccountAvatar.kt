@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,48 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.multimuse.ai.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** v1.9.206 (P7): cache bitmap avatar di memori (per URI, maks 24) —
+ *  scroll pergi-balik tidak lagi decode ulang dari disk tiap recompose. */
+private object AvatarBitmapCache {
+    private val map = object : LinkedHashMap<String, android.graphics.Bitmap>(32, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<String, android.graphics.Bitmap>
+        ): Boolean = size > 24
+    }
+
+    @Synchronized
+    fun get(key: String): android.graphics.Bitmap? = map[key]
+
+    @Synchronized
+    fun put(key: String, bitmap: android.graphics.Bitmap) {
+        map[key] = bitmap
+    }
+}
+
+/** Decode tersampel maks ~256px di IO, memakai cache di atas. */
+private suspend fun decodeAvatarBitmap(
+    context: android.content.Context,
+    uriString: String
+): android.graphics.Bitmap? = withContext(Dispatchers.IO) {
+    AvatarBitmapCache.get(uriString)?.let { return@withContext it }
+    runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(Uri.parse(uriString))?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        }
+        var sample = 1
+        while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(Uri.parse(uriString))?.use {
+            BitmapFactory.decodeStream(it, null, opts)
+        }?.also { AvatarBitmapCache.put(uriString, it) }
+    }.getOrNull()
+}
 
 /** Avatar akun: foto profil pilihan pengguna bila ada, selain itu logo M. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -62,26 +106,14 @@ fun AccountAvatar(
                 com.multimuse.ai.ProfilePhotoStore.get(context, it)
             }
     }
-    val bitmap = remember(account?.avatarUri, uriOverride, storedUri) {
-        val uriString = storedUri ?: uriOverride ?: account?.avatarUri
-            ?: return@remember null
-        // v1.9.174: decode tersampel maks ~256px — foto profil ukuran
-        // penuh di-decode di thread utama bisa bikin jank/OOM (app
-        // terasa restart sendiri).
-        runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(Uri.parse(uriString))?.use {
-                BitmapFactory.decodeStream(it, null, bounds)
-            }
-            var sample = 1
-            while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) {
-                sample *= 2
-            }
-            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            context.contentResolver.openInputStream(Uri.parse(uriString))?.use {
-                BitmapFactory.decodeStream(it, null, opts)
-            }
-        }.getOrNull()
+    // v1.9.206 (P7): decode di IO (produceState), bukan sinkron di
+    // remember saat composition — v1.9.174 mengklaim sudah diperbaiki,
+    // tapi decode 2× (bounds + sampled) masih jalan di main thread.
+    val uriString = storedUri ?: uriOverride ?: account?.avatarUri
+    val bitmap by produceState<android.graphics.Bitmap?>(
+        initialValue = null, uriString
+    ) {
+        value = uriString?.let { decodeAvatarBitmap(context, it) }
     }
     Box(
         modifier = modifier
@@ -97,12 +129,12 @@ fun AccountAvatar(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val uriString = storedUri ?: uriOverride ?: account?.avatarUri
         if (uriString != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             AndroidView(
                 factory = { ctx ->
                     ImageView(ctx).apply {
                         scaleType = ImageView.ScaleType.CENTER_CROP
+                        tag = uriString
                         runCatching {
                             val source = ImageDecoder.createSource(ctx.contentResolver, Uri.parse(uriString))
                             val drawable = ImageDecoder.decodeDrawable(source)
@@ -111,13 +143,21 @@ fun AccountAvatar(
                         }.onFailure { bitmap?.let { setImageBitmap(it) } }
                     }
                 },
+                // v1.9.206 (P7): decode ulang HANYA bila URI berubah.
+                // Sebelumnya tiap recomposition men-decode full-res +
+                // restart AnimatedImageDrawable (GIF berkedip/berat).
                 update = { view ->
-                    runCatching {
-                        val source = ImageDecoder.createSource(view.context.contentResolver, Uri.parse(uriString))
-                        val drawable = ImageDecoder.decodeDrawable(source)
-                        view.setImageDrawable(drawable)
-                        (drawable as? AnimatedImageDrawable)?.start()
-                    }.onFailure { bitmap?.let { view.setImageBitmap(it) } }
+                    if (view.tag != uriString) {
+                        view.tag = uriString
+                        runCatching {
+                            val source = ImageDecoder.createSource(view.context.contentResolver, Uri.parse(uriString))
+                            val drawable = ImageDecoder.decodeDrawable(source)
+                            view.setImageDrawable(drawable)
+                            (drawable as? AnimatedImageDrawable)?.start()
+                        }.onFailure { bitmap?.let { view.setImageBitmap(it) } }
+                    } else if (view.drawable == null) {
+                        bitmap?.let { view.setImageBitmap(it) }
+                    }
                 },
                 modifier = Modifier.fillMaxSize()
             )
