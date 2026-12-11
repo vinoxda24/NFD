@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.Build
 import android.widget.Toast
 import com.nfd.multi.BridgeQuote
 import com.nfd.multi.ProxyManager
@@ -368,6 +369,14 @@ private fun Dock(
     val p = NfdColors
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
+    // v0.1.3: ikon dock support dynamic — saat Tema Warna Dinamis
+    // menyala, ikon+label tab aktif pakai warna aksen dinamis (p.gold
+    // = dyn.primary), yang tidak aktif pakai aksen yang sama tapi
+    // redup (alpha 0.55). Pil aktif jadi tint aksen translusen supaya
+    // ikon aksen tetap terbaca. Saat saklar mati, kembali ke warna
+    // Kaca Elegan seperti sebelumnya (pil emas + btnInk / inkSoft).
+    // Dock sendiri (latar, blur, bentuk) tidak diubah.
+    val dynamic = lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -401,7 +410,7 @@ private fun Dock(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(999.dp))
-                        .then(if (on) Modifier.background(p.btn) else Modifier)
+                        .then(if (on) Modifier.background(if (dynamic) p.gold.copy(alpha = 0.25f) else p.btn) else Modifier)
                         .clickable { onTabSelected(tab) }
                         .padding(horizontal = 4.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -410,7 +419,11 @@ private fun Dock(
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
-                            tint = if (on) p.btnInk else p.inkSoft,
+                            tint = if (on) {
+                                if (dynamic) p.gold else p.btnInk
+                            } else {
+                                if (dynamic) p.gold.copy(alpha = 0.55f) else p.inkSoft
+                            },
                             modifier = Modifier.size(18.dp),
                         )
                         // Lencana jumlah ala pil tab Muse Multi.
@@ -439,7 +452,11 @@ private fun Dock(
                     Text(
                         text = tab.label,
                         fontFamily = NeueEinstellung, fontSize = 10.sp,
-                        color = if (on) p.btnInk else p.inkSoft,
+                        color = if (on) {
+                            if (dynamic) p.gold else p.btnInk
+                        } else {
+                            if (dynamic) p.gold.copy(alpha = 0.55f) else p.inkSoft
+                        },
                         maxLines = 1, softWrap = false,
                     )
                 }
