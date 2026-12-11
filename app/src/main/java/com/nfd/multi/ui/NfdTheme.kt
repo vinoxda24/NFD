@@ -12,6 +12,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -180,7 +183,14 @@ data class GlassLab(
     val blurDp: Float = 25f, // 0..40 — besar blur kaca + artwork (Salt: 25)
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
     val glowAlpha: Float = 0.75f, // 0..1 — intensitas lapis blur latar netral (dulu glow artwork; v0.1.4 glow warna dibuang)
-    val scrimAlpha: Float = 0.42f, // 0.30..0.85 — ketebalan scrim gelap
+    val scrimAlpha: Float = 0.60f, // 0..1 — ketebalan scrim gelap
+    // v0.1.6: rentang diperlebar 0..1 (dulu 0.30..0.85 — 100% tidak
+    // pernah tercapai) + default dinaikkan 0.42 -> 0.60 supaya
+    // background lebih gelap dan teks lebih terbaca di semua halaman.
+    /** v0.1.6: "Blur latar bawah" — blur lapis latar di area bawah
+     *  layar (di belakang dock), TERPISAH dari "Blur latar"
+     *  (glowAlpha = intensitas lapis blur umum). 0..40 dp. */
+    val bottomBlurDp: Float = 16f,
     /** Tema Warna Dinamis ala Salt: aksen ngikut warna sistem
      *  (Material You, Android 12+). Default menyala di 12+, mati
      *  di bawahnya. */
@@ -203,10 +213,13 @@ object GlassLabStore {
             blurDp = parts[0].coerceIn(0f, 40f),
             glassAlpha = parts[1].coerceIn(0.30f, 0.90f),
             glowAlpha = parts[2].coerceIn(0f, 1f),
-            scrimAlpha = parts[3].coerceIn(0.30f, 0.85f),
+            scrimAlpha = parts[3].coerceIn(0f, 1f),
             // Simpanan lama (4 nilai) = default ikut perangkat.
             dynamicTheme = if (parts.size >= 5) parts[4] > 0.5f
             else Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            // Simpanan lama (<=5 nilai) = default blur bawah 16 dp.
+            bottomBlurDp = if (parts.size >= 6) parts[5].coerceIn(0f, 40f)
+            else GlassLab.Default.bottomBlurDp,
         )
     }
 
@@ -214,7 +227,7 @@ object GlassLabStore {
         context.applicationContext
             .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
-            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f}")
+            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp}")
             .apply()
     }
 }
@@ -376,9 +389,15 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     // Kaca mengatur intensitas lapis blur ini (field glowAlpha
     // dipakai ulang, format prefs tidak berubah).
     val layerAlpha = 0.85f * lab.glowAlpha
-    // Warna lapis Salt NETRAL (tanpa hue): putih/abu-abu samar.
-    val neutralA = Color.White.copy(alpha = 0.15f)
-    val neutralB = Color(0xFF9AA0A8).copy(alpha = 0.12f)
+    // v0.1.6: SKALA "Blur latar" DIPERBAIKI ("masa segitu udah
+    // full") — dulu warna lapis netral cuma alpha 0.15/0.12 tetap,
+    // jadi di 100% pun efeknya cuma ~0.13 dan terasa lemah. Kini
+    // alpha warna ikut membesar bersama glowAlpha: 0% = tidak ada,
+    // 50% ~ 0.12, 75% ~ 0.25, 100% ~ 0.43 — tengah terasa bedanya,
+    // 100% benar-benar penuh (blur maksimal yang kuat). Pita blur
+    // bawah ikut skala yang sama karena satu lapis latar.
+    val neutralA = Color.White.copy(alpha = 0.08f + 0.42f * lab.glowAlpha)
+    val neutralB = Color(0xFF9AA0A8).copy(alpha = 0.06f + 0.34f * lab.glowAlpha)
     Box(modifier = modifier.fillMaxSize()) {
         // Lapis blur netral (di atas wallpaper, di bawah scrim).
         Box(
@@ -389,6 +408,21 @@ fun NfdBackground(modifier: Modifier = Modifier) {
             SaltLayer(angle = angle1, colors = listOf(neutralA, neutralB), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = layerAlpha)
             SaltLayer(angle = angle2, colors = listOf(neutralB, neutralA), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = layerAlpha)
             SaltLayer(angle = angle3, colors = listOf(neutralA, neutralB), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = layerAlpha)
+        }
+        // v0.1.6: LAPIS BLUR LATAR BAWAH — pita blur netral di area
+        // bawah layar (di belakang dock), blur-nya diatur slider
+        // "Blur latar bawah" di Lab Kaca (field bottomBlurDp),
+        // TERPISAH dari blur umum (blurDp) dan intensitas latar
+        // (glowAlpha). Makin besar nilainya, makin lembut/melebar
+        // cahaya latar di belakang dock; 0 = pita tajam.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(240.dp)
+                .blur(lab.bottomBlurDp.dp),
+        ) {
+            SaltLayer(angle = 0f, colors = listOf(neutralA, neutralB), centerX = 0.5f, centerY = 1.15f, radiusFrac = 0.75f, alpha = layerAlpha)
         }
         // Scrim tebal — keterbacaan nomor satu.
         Box(

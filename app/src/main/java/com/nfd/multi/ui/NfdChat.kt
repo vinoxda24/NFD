@@ -1399,11 +1399,20 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     range = 0f..1f,
                     onChange = { GlassLabState.update(context, lab.copy(glowAlpha = it)) },
                 )
+                // v0.1.6: blur wallpaper/background area bawah layar
+                // (di belakang dock), terpisah dari "Blur latar".
+                GlassLabSlider(
+                    label = "Blur latar bawah",
+                    valueText = "${lab.bottomBlurDp.toInt()} dp",
+                    value = lab.bottomBlurDp,
+                    range = 0f..40f,
+                    onChange = { GlassLabState.update(context, lab.copy(bottomBlurDp = it)) },
+                )
                 GlassLabSlider(
                     label = "Scrim gelap",
                     valueText = "${(lab.scrimAlpha * 100).toInt()}%",
                     value = lab.scrimAlpha,
-                    range = 0.30f..0.85f,
+                    range = 0f..1f,
                     onChange = { GlassLabState.update(context, lab.copy(scrimAlpha = it)) },
                 )
                 Text(
