@@ -372,6 +372,12 @@ object MuseColors {
     val BorderStrong = Color(0xFF2E4256)
 
     // Dark workspace tokens for WebView screen (muse.ai)
+    // v1.9.202: header WebView seperti screenshot (Rio/REX) — bar gelap
+    // #1E2126 dengan pill akun dan % kuota biru.
+    val WebViewHeaderBg = Color(0xFF1E2126)
+    val WebViewHeaderSurface = Color(0xFF26292E)
+    val WebViewHeaderBorder = Color(0xFF2E3238)
+    val QuotaBlue = Color(0xFF4A9EFF)
     val ObsidianBg = Color(0xFF060A07)
     val SurfaceGlass = Color(0xEB1B1B1F)
     val SurfaceElevated = Color(0xFF141816)
