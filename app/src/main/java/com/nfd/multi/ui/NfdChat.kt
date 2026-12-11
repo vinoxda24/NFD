@@ -69,6 +69,8 @@ import java.util.Calendar
 import android.os.Build
 import com.nfd.multi.BridgeQuote
 import com.nfd.multi.TeamStore
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
 
 // ======================================================================
@@ -494,6 +496,11 @@ fun NfdGroupChat(
     onScrollToMessageConsumed: () -> Unit = {},
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
+    // v0.1.8: chat grup ikut punya SUMBER Haze — sebelumnya tidak
+    // ada Modifier.haze di layar ini sama sekali, jadi semua
+    // permukaan kaca di chat grup tidak pernah bisa blur.
+    val hazeState = LocalHazeState.current
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
@@ -576,7 +583,11 @@ fun NfdGroupChat(
             listState.scrollToItem(messages.lastIndex)
         }
     }
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
+    ) {
         NfdBackground()
         Column(
             modifier = Modifier
@@ -774,7 +785,13 @@ fun NfdGroupChat(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(p.glassSoft)
+                    .then(
+                        if (hazeState != null) Modifier.hazeChild(state = hazeState) {
+                            blurRadius = lab.blurDp.dp
+                            backgroundColor = p.glassSoft
+                            noiseFactor = 0f
+                        } else Modifier.background(p.glassSoft)
+                    )
                     .border(1.dp, p.gold, RoundedCornerShape(12.dp))
                     .clickable { jumpTarget = pinnedMsg.messageId }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -904,7 +921,13 @@ fun NfdGroupChat(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(p.glassSoft)
+                    .then(
+                        if (hazeState != null) Modifier.hazeChild(state = hazeState) {
+                            blurRadius = lab.blurDp.dp
+                            backgroundColor = p.glassSoft
+                            noiseFactor = 0f
+                        } else Modifier.background(p.glassSoft)
+                    )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

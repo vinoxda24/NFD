@@ -466,7 +466,7 @@ private fun Dock(
                             } else {
                                 if (dynamic) p.gold.copy(alpha = 0.55f) else p.inkSoft
                             },
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(26.dp),
                         )
                         // v0.1.6: angka badge di tab aktif pakai p.gold2
                         // (aksen dinamis) supaya terbaca di atas pil kaca.
@@ -484,16 +484,10 @@ private fun Dock(
                             )
                         }
                     }
-                    Text(
-                        text = tab.label,
-                        fontFamily = NeueEinstellung, fontSize = 10.sp,
-                        color = if (on) {
-                            p.gold
-                        } else {
-                            if (dynamic) p.gold.copy(alpha = 0.55f) else p.inkSoft
-                        },
-                        maxLines = 1, softWrap = false,
-                    )
+                    // v0.1.8: label teks dock DIHAPUS (perintah Bos,
+                    // screenshot 19519_97_gs4s.jpg) — dock hanya ikon
+                    // saja, ikon dibesarkan 18dp -> 26dp. Badge angka
+                    // tetap tampil.
                     }
                 }
             }

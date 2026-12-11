@@ -33,7 +33,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.app.Activity
+import android.app.WallpaperManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.os.Build
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.nfd.multi.R
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -357,6 +368,54 @@ fun NfdTheme(content: @Composable () -> Unit) {
 }
 
 /**
+ * v0.1.8 — AKAR MASALAH BLUR (temuan audit kode, bukan klaim):
+ * Haze hanya bisa blur konten DI DALAM hierarki Compose. Wallpaper
+ * HP ada DI BELAKANG jendela (bukan di hierarki), dan NfdBackground
+ * lama cuma scrim datar + gradien putih datar — blur warna datar =
+ * tidak kelihatan sama sekali. Itu sebabnya semua slider maksimal
+ * pun tidak ada yang berubah (bukti video Bos), kecuali panel Lab
+ * Kaca yang kebetulan menimpa daftar bertekstur. Perbaikan: wallpaper
+ * HP digambar DI DALAM hierarki sebagai lapis dasar NfdBackground
+ * (WallpaperManager.getDrawable, tanpa izin khusus), jadi Haze punya
+ * tekstur nyata untuk di-blur di semua kartu/pil/panel/dock.
+ */
+object WallpaperBitmap {
+    var bitmap by mutableStateOf<Bitmap?>(null)
+        private set
+    private var loaded = false
+
+    suspend fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        bitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                val drawable = WallpaperManager.getInstance(context).getDrawable()
+                    ?: return@runCatching null
+                val src: Bitmap? = if (drawable is BitmapDrawable) {
+                    drawable.bitmap
+                } else {
+                    val w = drawable.intrinsicWidth.coerceAtLeast(1)
+                    val h = drawable.intrinsicHeight.coerceAtLeast(1)
+                    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { bmp ->
+                        drawable.setBounds(0, 0, w, h)
+                        drawable.draw(Canvas(bmp))
+                    }
+                }
+                val srcBitmap = src ?: return@runCatching null
+                // Turunkan ke maks 1080 px lebar — cukup untuk latar.
+                val scale = 1080f / srcBitmap.width.coerceAtLeast(1)
+                if (scale < 1f) Bitmap.createScaledBitmap(
+                    srcBitmap,
+                    (srcBitmap.width * scale).toInt(),
+                    (srcBitmap.height * scale).toInt(),
+                    true,
+                ) else srcBitmap
+            }.getOrNull()
+        }
+    }
+}
+
+/**
  * Background kaca + blur di balik kartu kaca (v0.1.7: CAHAYA
  * DIHAPUS TOTAL, perintah Bos). Dulu ada 3 lapis cahaya radial
  * Salt yang berputar + pita cahaya di bawah (blur netral putih/
@@ -372,13 +431,51 @@ fun NfdTheme(content: @Composable () -> Unit) {
 fun NfdBackground(modifier: Modifier = Modifier) {
     val p = NfdColors
     val lab = LocalGlassLab.current
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { WallpaperBitmap.load(context) }
+    // v0.1.8: "Blur latar" (glowAlpha) blur wallpaper DI DALAM
+    // hierarki — langsung kelihatan saat slider digeser, di semua
+    // halaman, tidak tergantung blurBehindRadius OEM. 0% = tajam,
+    // 100% = 25 dp. (blurBehindRadius di NfdTheme tetap dipasang
+    // sebagai pelengkap untuk wallpaper di belakang jendela.)
+    val wallpaperBlur = (lab.glowAlpha * 25f).dp
+    val wallpaper = WallpaperBitmap.bitmap
     Box(modifier = modifier.fillMaxSize()) {
+        // Lapis dasar: wallpaper HP asli — tekstur nyata untuk Haze.
+        // Tanpa ini, di balik kartu kaca cuma warna datar dan blur
+        // tidak pernah kelihatan (akar masalah v0.1.7).
+        if (wallpaper != null) {
+            Image(
+                bitmap = wallpaper.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(wallpaperBlur),
+            )
+        }
         // Scrim gelap — keterbacaan nomor satu.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(p.bgEnd.copy(alpha = lab.scrimAlpha)),
         )
+        // v0.1.8: gema wallpaper (alpha 0.20, ikut blur yang sama)
+        // di ATAS scrim — supaya tekstur tetap ada untuk di-blur
+        // walau scrim 100%: tanpa ini scrim opak menutup wallpaper
+        // total dan blur jadi tidak kelihatan lagi. Ini wallpaper
+        // Bos sendiri, bukan cahaya/glow tambahan.
+        if (wallpaper != null) {
+            Image(
+                bitmap = wallpaper.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.20f,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(wallpaperBlur),
+            )
+        }
         // v0.1.7 (koreksi): SELUBUNG KACA DIPERKUAT supaya background
         // utama benar-benar kelihatan seperti kaca buram yang MERATA
         // di seluruh layar — bukan gelap polos. Selubung milky ini

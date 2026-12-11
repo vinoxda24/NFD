@@ -104,11 +104,23 @@ fun NfdChip(
     modifier: Modifier = Modifier,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
                 if (on) Modifier.background(p.btn)
+                // v0.1.8: pil kaca (off) ikut "Besar blur" — dulu
+                // latarnya datar p.glassSoft tanpa Haze, jadi slider
+                // blur tidak pernah mengubah pil apa pun.
+                else if (hazeState != null) Modifier
+                    .hazeChild(state = hazeState) {
+                        blurRadius = lab.blurDp.dp
+                        backgroundColor = p.glassSoft
+                        noiseFactor = 0f
+                    }
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                 else Modifier
                     .background(p.glassSoft, RoundedCornerShape(999.dp))
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
@@ -139,9 +151,20 @@ fun NfdField(
     singleLine: Boolean = true,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
     Box(
+        // v0.1.8: kolom input pil ikut "Besar blur" (Haze) seperti
+        // pil kaca lainnya — dulu latarnya datar p.field.
         modifier = modifier
-            .background(p.field, RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(999.dp))
+            .then(
+                if (hazeState != null) Modifier.hazeChild(state = hazeState) {
+                    blurRadius = lab.blurDp.dp
+                    backgroundColor = p.field
+                    noiseFactor = 0f
+                } else Modifier.background(p.field, RoundedCornerShape(999.dp))
+            )
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
