@@ -890,8 +890,11 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         // v0.1.4: blur wallpaper di belakang jendela (API 31+) —
         // background NFD jadi blur dari wallpaper, tanpa glow warna.
+        // v0.1.12: nilai awal +50% (80 -> 120 px), sejalan dengan
+        // blur jendela di NfdTheme (300 px di 100%); nilai ini hanya
+        // sementara sebelum komposisi pertama mengambil alih.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.attributes = window.attributes.apply { blurBehindRadius = 80 }
+            window.attributes = window.attributes.apply { blurBehindRadius = 120 }
         }
         if (isHome) {
             // v1.9.81: bar sistem transparan + edge-to-edge — background

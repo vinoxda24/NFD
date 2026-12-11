@@ -189,7 +189,7 @@ data class GlassLab(
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
     // v0.1.7: lapis cahaya latar DIHAPUS (perintah Bos), tapi field
     // ini dipakai ulang: "Blur latar" kini mengatur blur wallpaper
-    // di belakang jendela (blurBehindRadius 0..200 px, lihat
+    // di belakang jendela (blurBehindRadius 0..300 px, lihat
     // NfdTheme) — digeser langsung kelihatan di seluruh app.
     val glowAlpha: Float = 0.75f, // 0..1 — blur latar/wallpaper
     val scrimAlpha: Float = 0.60f, // 0..1 — ketebalan scrim gelap
@@ -310,8 +310,10 @@ fun NfdTheme(content: @Composable () -> Unit) {
     val activity = context as? Activity
     LaunchedEffect(lab.glowAlpha) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // v0.1.12: blur jendela +50% (200 -> 300 px), sejalan
+            // dengan wallpaperBlur di NfdBackground (25 -> 37.5 dp).
             activity?.window?.attributes = activity.window.attributes.apply {
-                blurBehindRadius = (lab.glowAlpha * 200).toInt()
+                blurBehindRadius = (lab.glowAlpha * 300).toInt()
             }
         }
     }
@@ -439,7 +441,7 @@ object WallpaperBitmap {
  * Salt yang berputar + pita cahaya di bawah (blur netral putih/
  * abu-abu) — semuanya dibuang, tidak ada lagi titik cahaya/glow
  * di background. Yang tersisa: wallpaper HP yang tembus SAMAR
- * (window translusen + blurBehindRadius 80 di MainActivity) +
+ * (window translusen + blurBehindRadius 120 di MainActivity) +
  * scrim gelap + selubung kaca milky translusen yang DIPERKUAT
  * (v0.1.7) supaya kesan kaca buram merata di seluruh layar —
  * bukan gelap polos. Kaca + blur saja, tanpa cahaya apa pun;
@@ -454,9 +456,13 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     // v0.1.8: "Blur latar" (glowAlpha) blur wallpaper DI DALAM
     // hierarki — langsung kelihatan saat slider digeser, di semua
     // halaman, tidak tergantung blurBehindRadius OEM. 0% = tajam,
-    // 100% = 25 dp. (blurBehindRadius di NfdTheme tetap dipasang
+    // 100% = 37.5 dp. (blurBehindRadius di NfdTheme tetap dipasang
     // sebagai pelengkap untuk wallpaper di belakang jendela.)
-    val wallpaperBlur = (lab.glowAlpha * 25f).dp
+    // v0.1.12 (koreksi Bos: "background utama +50%" maksudnya
+    // BLUR, bukan kontras/visibilitas): blur maksimal naik 50%,
+    // 25 dp -> 37.5 dp — di nilai slider yang sama, background
+    // utama 50% lebih blur. Gema wallpaper tetap 0.20.
+    val wallpaperBlur = (lab.glowAlpha * 37.5f).dp
     val wallpaper = WallpaperBitmap.bitmap
     Box(modifier = modifier.fillMaxSize()) {
         // v0.1.11 (perintah Bos, bukti video): LAPIS DASAR GELAP
@@ -499,18 +505,12 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // walau scrim 100%: tanpa ini scrim opak menutup wallpaper
         // total dan blur jadi tidak kelihatan lagi. Ini wallpaper
         // Bos sendiri, bukan cahaya/glow tambahan.
-        // v0.1.12 (perintah Bos: background utama TAMBAHIN 50% +
-        // video contoh Muse Multi — background hangat tembus lewat
-        // kartu kaca): gema naik 0.20 -> 0.30 (+50% relatif), jadi
-        // background utama 50% lebih kuat/terlihat lewat semua kaca.
-        // Lapis cahaya/glow TETAP dihapus (perintah Bos v0.1.7) —
-        // yang dikuatkan hanya wallpaper-nya sendiri, bukan cahaya.
         if (wallpaper != null) {
             Image(
                 bitmap = wallpaper.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.30f,
+                alpha = 0.20f,
                 modifier = Modifier
                     .fillMaxSize()
                     .blur(wallpaperBlur),
