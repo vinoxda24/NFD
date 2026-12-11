@@ -1,5 +1,10 @@
 package com.nfd.multi.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,14 +18,23 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -87,8 +101,8 @@ object NfdThemes {
         light = NfdPalette(
             ink = Color(0xFF2C2620),
             inkSoft = Color(0xFF6F6455),
-            glass = Color(0xFFFFFFFF).copy(alpha = 0.52f),
-            glassStrong = Color(0xFFFFFFFF).copy(alpha = 0.68f),
+            glass = Color(0xFFFFFFFF).copy(alpha = 0.60f),
+            glassStrong = Color(0xFFFFFFFF).copy(alpha = 0.74f),
             glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.34f),
             edge = Color(0xFFFFFFFF).copy(alpha = 0.65f),
             edgeSoft = Color(0xFF3C301E).copy(alpha = 0.10f),
@@ -109,17 +123,17 @@ object NfdThemes {
             bgStart = Color(0xFFF6F1E7),
             bgMid = Color(0xFFEFE7DA),
             bgEnd = Color(0xFFE9DFD2),
-            glow1 = Color(0xFFF6C9B8).copy(alpha = 0.55f),
-            glow2 = Color(0xFFBCD8C0).copy(alpha = 0.50f),
-            glow3 = Color(0xFFEED9A4).copy(alpha = 0.45f),
-            glow4 = Color(0xFFD5C8EC).copy(alpha = 0.40f),
+            glow1 = Color(0xFFF6C9B8).copy(alpha = 0.40f),
+            glow2 = Color(0xFFBCD8C0).copy(alpha = 0.36f),
+            glow3 = Color(0xFFEED9A4).copy(alpha = 0.32f),
+            glow4 = Color(0xFFD5C8EC).copy(alpha = 0.28f),
         ),
         dark = NfdPalette(
             ink = Color(0xFFF0E9DC),
-            inkSoft = Color(0xFFB3A893),
-            glass = Color(0xFF1E1A28).copy(alpha = 0.52f),
-            glassStrong = Color(0xFF262134).copy(alpha = 0.66f),
-            glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.06f),
+            inkSoft = Color(0xFFCFC6B4),
+            glass = Color(0xFF1E1A28).copy(alpha = 0.72f),
+            glassStrong = Color(0xFF262134).copy(alpha = 0.80f),
+            glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.10f),
             edge = Color(0xFFFFFFFF).copy(alpha = 0.16f),
             edgeSoft = Color(0xFFFFFFFF).copy(alpha = 0.10f),
             shadow = Color(0xFF000000).copy(alpha = 0.45f),
@@ -139,10 +153,10 @@ object NfdThemes {
             bgStart = Color(0xFF1B1723),
             bgMid = Color(0xFF16131D),
             bgEnd = Color(0xFF100E16),
-            glow1 = Color(0xFF7A4254).copy(alpha = 0.42f),
-            glow2 = Color(0xFF274B4A).copy(alpha = 0.45f),
-            glow3 = Color(0xFF6E5426).copy(alpha = 0.36f),
-            glow4 = Color(0xFF46386E).copy(alpha = 0.38f),
+            glow1 = Color(0xFF7A4254).copy(alpha = 0.28f),
+            glow2 = Color(0xFF274B4A).copy(alpha = 0.30f),
+            glow3 = Color(0xFF6E5426).copy(alpha = 0.24f),
+            glow4 = Color(0xFF46386E).copy(alpha = 0.26f),
         ),
     )
 
@@ -155,6 +169,60 @@ object NfdThemes {
 
 val LocalNfdPalette = compositionLocalOf<NfdPalette> { NfdThemes.kacaElegan.light }
 val LocalHazeState = compositionLocalOf<HazeState?> { null }
+
+/** Lab Kaca (seperti Velix): pengaturan efek kaca + background. */
+data class GlassLab(
+    val blurDp: Float = 20f, // 0..40 — besar blur kaca + artwork
+    val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
+    val glowAlpha: Float = 0.5f, // 0..1 — intensitas glow artwork
+    val scrimAlpha: Float = 0.62f, // 0.30..0.85 — ketebalan scrim gelap
+) {
+    companion object { val Default = GlassLab() }
+}
+
+private const val GLASS_LAB_PREFS = "nfd_prefs"
+private const val GLASS_LAB_KEY = "glass_lab"
+
+object GlassLabStore {
+    fun load(context: android.content.Context): GlassLab {
+        val raw = context.applicationContext
+            .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
+            .getString(GLASS_LAB_KEY, null) ?: return GlassLab.Default
+        val parts = raw.split(",").mapNotNull { it.toFloatOrNull() }
+        if (parts.size != 4) return GlassLab.Default
+        return GlassLab(
+            blurDp = parts[0].coerceIn(0f, 40f),
+            glassAlpha = parts[1].coerceIn(0.30f, 0.90f),
+            glowAlpha = parts[2].coerceIn(0f, 1f),
+            scrimAlpha = parts[3].coerceIn(0.30f, 0.85f),
+        )
+    }
+
+    fun save(context: android.content.Context, lab: GlassLab) {
+        context.applicationContext
+            .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha}")
+            .apply()
+    }
+}
+
+/** State Lab Kaca yang hidup selama app jalan (dialog mengubahnya). */
+object GlassLabState {
+    var current by mutableStateOf(GlassLab.Default)
+        private set
+
+    fun load(context: android.content.Context) {
+        current = GlassLabStore.load(context)
+    }
+
+    fun update(context: android.content.Context, next: GlassLab) {
+        current = next
+        GlassLabStore.save(context, next)
+    }
+}
+
+val LocalGlassLab = compositionLocalOf<GlassLab> { GlassLab.Default }
 
 /** Palet aktif di titik ini. */
 val NfdColors: NfdPalette
@@ -178,9 +246,11 @@ val DmMono = FontFamily(
     Font(R.font.dm_mono_medium, FontWeight.Medium),
 )
 
-/** Pembungkus tema aplikasi: palet (terang/gelap ikut sistem) + Haze. */
+/** Pembungkus tema aplikasi: palet (terang/gelap ikut sistem) + Haze + Lab Kaca. */
 @Composable
 fun NfdTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { GlassLabState.load(context) }
     val dark = isSystemInDarkTheme()
     val palette = if (dark) NfdThemes.current.dark else NfdThemes.current.light
     val hazeState = remember { HazeState() }
@@ -200,75 +270,98 @@ fun NfdTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalNfdPalette provides palette,
         LocalHazeState provides hazeState,
+        LocalGlassLab provides GlassLabState.current,
     ) {
         MaterialTheme(colorScheme = scheme) { content() }
     }
 }
 
 /**
- * Latar gradasi + cahaya radial persis file desain (linear 158deg +
- * 4 radial). Juga sumber Haze: semua yang digambar di sini ikut
- * ter-blur di balik kartu kaca.
+ * Background Salt Player ("dark flowing light") di balik kartu kaca:
+ * 3 lapis artwork berputar berlawanan arah (lapis 1 +360°/100 dtk,
+ * lapis 2 -360°/70 dtk, lapis 3 -360°/40 dtk, LinearInterpolator),
+ * saturasi 2.5x, blur 25, afterimage alpha ~0.25, di atas wallpaper
+ * HP yang tembus SAMAR (window translusen) + scrim gelap TEBAL.
+ * Pelajaran M use v0.1.7 semalam: scrim 0.20 terlalu tembus sampai
+ * mengganggu — NFD pakai scrim tebal (default 0.62) + kaca pekat
+ * (0.72) + glow kecil/redup, supaya teks tetap terbaca. Wallpaper
+ * hanya aksen samar di belakang, bukan tembus banget.
+ * Tidak ada lagi persegi gradasi opak: latar dasar dibiarkan
+ * transparan sampai ke wallpaper.
  */
 @Composable
 fun NfdBackground(modifier: Modifier = Modifier) {
     val p = NfdColors
-    val hazeState = LocalHazeState.current
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier)
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            // Gradasi linear 158deg: dari kanan-atas ke kiri-bawah.
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(p.bgStart, p.bgMid, p.bgEnd),
-                    start = Offset(w * 0.85f, 0f),
-                    end = Offset(w * 0.15f, h),
-                ),
-                size = size,
-            )
-            // 4 cahaya radial (posisi = file desain).
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(p.glow1, Color.Transparent),
-                    center = Offset(w * 0.88f, -h * 0.06f),
-                    radius = w * 0.85f,
-                ),
-                center = Offset(w * 0.88f, -h * 0.06f),
-                radius = w * 0.85f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(p.glow2, Color.Transparent),
-                    center = Offset(-w * 0.10f, h * 0.22f),
-                    radius = w * 0.75f,
-                ),
-                center = Offset(-w * 0.10f, h * 0.22f),
-                radius = w * 0.75f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(p.glow3, Color.Transparent),
-                    center = Offset(w * 0.55f, h * 1.08f),
-                    radius = w * 0.65f,
-                ),
-                center = Offset(w * 0.55f, h * 1.08f),
-                radius = w * 0.65f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(p.glow4, Color.Transparent),
-                    center = Offset(w * 0.96f, h * 0.74f),
-                    radius = w * 0.55f,
-                ),
-                center = Offset(w * 0.96f, h * 0.74f),
-                radius = w * 0.55f,
-            )
+    val lab = LocalGlassLab.current
+    val transition = rememberInfiniteTransition(label = "salt")
+    val angle1 by transition.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(100_000, easing = LinearEasing)),
+        label = "salt1",
+    )
+    val angle2 by transition.animateFloat(
+        initialValue = 0f, targetValue = -360f,
+        animationSpec = infiniteRepeatable(tween(70_000, easing = LinearEasing)),
+        label = "salt2",
+    )
+    val angle3 by transition.animateFloat(
+        initialValue = 0f, targetValue = -360f,
+        animationSpec = infiniteRepeatable(tween(40_000, easing = LinearEasing)),
+        label = "salt3",
+    )
+    val saturation = remember { ColorMatrix().apply { setToSaturation(2.5f) } }
+    Box(modifier = modifier.fillMaxSize()) {
+        // Lapis artwork Salt (di atas wallpaper, di bawah scrim).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .blur(lab.blurDp.dp)
+                .graphicsLayer { colorFilter = ColorFilter.colorMatrix(saturation) },
+        ) {
+            SaltLayer(angle = angle1, colors = listOf(p.glow1, p.glow3), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = 0.25f * lab.glowAlpha)
+            SaltLayer(angle = angle2, colors = listOf(p.glow2, p.glow4), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = 0.25f * lab.glowAlpha)
+            SaltLayer(angle = angle3, colors = listOf(p.glow3, p.glow1), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = 0.25f * lab.glowAlpha)
         }
+        // Scrim tebal — keterbacaan nomor satu.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(p.bgEnd.copy(alpha = lab.scrimAlpha)),
+        )
+    }
+}
+
+/** Satu lapis artwork Salt: cahaya radial lembut yang berputar pelan. */
+@Composable
+private fun SaltLayer(
+    angle: Float,
+    colors: List<Color>,
+    centerX: Float,
+    centerY: Float,
+    radiusFrac: Float,
+    alpha: Float,
+) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                rotationZ = angle
+                scaleX = 1.6f
+                scaleY = 1.6f
+                this.alpha = alpha
+            },
+    ) {
+        val w = size.width
+        val h = size.height
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = colors + Color.Transparent,
+                center = Offset(w * centerX, h * centerY),
+                radius = w * radiusFrac,
+            ),
+            center = Offset(w * centerX, h * centerY),
+            radius = w * radiusFrac,
+        )
     }
 }
 
@@ -284,18 +377,19 @@ fun GlassCard(
     content: @Composable () -> Unit,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
     val glassModifier = if (hazeState != null) {
         Modifier
             .clip(shape)
             .hazeChild(state = hazeState) {
-                blurRadius = 20.dp
-                backgroundColor = p.glass
+                blurRadius = lab.blurDp.dp
+                backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                 noiseFactor = 0f
             }
     } else {
         // Fallback tanpa Haze: permukaan translusen + border terang.
-        Modifier.background(p.glass, shape)
+        Modifier.background(p.glass.copy(alpha = lab.glassAlpha), shape)
     }
     Box(
         modifier = modifier

@@ -11,7 +11,12 @@ object BackupManager {
         "muse_multi_groups",
         "muse_multi_settings",
         "muse_floating_bar_prefs",
-        "muse_multi_team"
+        "muse_multi_team",
+        // NFD: agen + pengaturan Lab Kaca (di luar daftar Muse Multi —
+        // import Muse Multi mengabaikan file yang tidak dikenalnya,
+        // jadi backup NFD tetap bisa dibaca Muse Multi dan sebaliknya).
+        "nfd_agents",
+        "nfd_prefs"
     )
 
     fun exportTo(context: Context, uri: Uri): Boolean = runCatching {

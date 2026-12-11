@@ -28,9 +28,11 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -45,12 +47,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import com.nfd.multi.ProxyManager
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 
@@ -99,6 +104,14 @@ class NfdActions(
     val onCreateGroup: (String, List<String>) -> Unit,
     val onUpdateGroup: (LocalGroup, String, List<String>) -> Unit = { _, _, _ -> },
     val onDeleteGroup: (LocalGroup) -> Unit = {},
+    val onToggleGroupPin: (LocalGroup) -> Unit = {},
+    val onSetRelayRounds: (LocalGroup, Int) -> Unit = { _, _ -> },
+    val onSetTransportMode: (LocalGroup, String) -> Unit = { _, _ -> },
+    val onStartAutoMode: (LocalGroup) -> Unit = {},
+    val onStopAutoMode: () -> Unit = {},
+    val onEditGroupMessage: (LocalGroup, LocalGroupMessage, String) -> Unit = { _, _, _ -> },
+    val onExportBackup: () -> Unit = {},
+    val onImportBackup: () -> Unit = {},
     val onOpenGroupChat: (LocalGroup) -> Unit,
     val onChangeAccountPhoto: (MuseAccount) -> Unit = {},
     val onChangeGroupPhoto: (LocalGroup) -> Unit = {},
@@ -121,11 +134,14 @@ fun NfdHome(
     onTabSelected: (NfdTab) -> Unit,
     syncing: Boolean,
     relayRunningGroupId: String?,
+    autoRunningGroupId: String? = null,
     relayStatusText: String,
+    telemetry: HomeTelemetry = HomeTelemetry(),
     actions: NfdActions,
 ) {
     val p = NfdColors
     val hazeState = LocalHazeState.current
+    var showGlassLab by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
         // Lapisan sumber blur: latar + konten scroll.
         Box(
@@ -144,6 +160,7 @@ fun NfdHome(
                     onTabSelected = onTabSelected,
                     onSyncQuotas = actions.onSyncQuotas,
                     syncing = syncing,
+                    onOpenGlassLab = { showGlassLab = true },
                 )
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -169,6 +186,8 @@ fun NfdHome(
                                 onDeleteAccount = actions.onDeleteAccount,
                                 onResetAccount = actions.onResetAccount,
                                 onChangeAccountPhoto = actions.onChangeAccountPhoto,
+                                onExportBackup = actions.onExportBackup,
+                                onImportBackup = actions.onImportBackup,
                             )
                             NfdTab.GRUP -> GrupPage(
                                 groups = groups,
@@ -176,6 +195,7 @@ fun NfdHome(
                                 agents = agents,
                                 accounts = accounts,
                                 relayRunningGroupId = relayRunningGroupId,
+                                autoRunningGroupId = autoRunningGroupId,
                                 relayStatusText = relayStatusText,
                                 onSendGroupMessage = actions.onSendGroupMessage,
                                 onRunQa = actions.onRunQa,
@@ -183,6 +203,11 @@ fun NfdHome(
                                 onCreateGroup = actions.onCreateGroup,
                                 onUpdateGroup = actions.onUpdateGroup,
                                 onDeleteGroup = actions.onDeleteGroup,
+                                onToggleGroupPin = actions.onToggleGroupPin,
+                                onSetRelayRounds = actions.onSetRelayRounds,
+                                onSetTransportMode = actions.onSetTransportMode,
+                                onStartAutoMode = actions.onStartAutoMode,
+                                onStopAutoMode = actions.onStopAutoMode,
                                 onOpenGroupChat = actions.onOpenGroupChat,
                                 onChangeGroupPhoto = actions.onChangeGroupPhoto,
                                 onStopRelay = actions.onStopRelay,
@@ -202,6 +227,7 @@ fun NfdHome(
                                 groupMessages = groupMessages,
                                 dailyActivity = dailyActivity,
                                 feedItems = feedItems,
+                                telemetry = telemetry,
                             )
                         }
                     }
@@ -214,6 +240,9 @@ fun NfdHome(
             onTabSelected = onTabSelected,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        if (showGlassLab) {
+            GlassLabDialog(onDismiss = { showGlassLab = false })
+        }
     }
 }
 
@@ -223,8 +252,10 @@ private fun TopBar(
     onTabSelected: (NfdTab) -> Unit,
     onSyncQuotas: () -> Unit,
     syncing: Boolean,
+    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     val wide = LocalConfiguration.current.screenWidthDp > 860
     val hazeState = LocalHazeState.current
     Box(
@@ -240,11 +271,11 @@ private fun TopBar(
                         Modifier
                             .clip(CircleShape)
                             .hazeChild(state = hazeState) {
-                                blurRadius = 20.dp
-                                backgroundColor = p.glass
+                                blurRadius = lab.blurDp.dp
+                                backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                                 noiseFactor = 0f
                             }
-                    } else Modifier.background(p.glass, CircleShape)
+                    } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
                 )
                 .border(1.dp, p.edge, CircleShape)
                 .padding(start = 20.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
@@ -289,6 +320,19 @@ private fun TopBar(
                     solid = true,
                     enabled = !syncing,
                 )
+                Spacer(modifier = Modifier.width(6.dp))
+                // Lab Kaca (seperti Velix): atur blur, opasitas, glow, scrim.
+                IconButton(
+                    onClick = onOpenGlassLab,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Lab Kaca",
+                        tint = p.gold,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }
@@ -617,11 +661,15 @@ private fun AkunPage(
     onDeleteAccount: (MuseAccount) -> Unit,
     onResetAccount: (MuseAccount) -> Unit,
     onChangeAccountPhoto: (MuseAccount) -> Unit = {},
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
 ) {
     val p = NfdColors
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(NfdAccountFilter.SEMUA) }
     var showAdd by remember { mutableStateOf(false) }
+    var showProxy by remember { mutableStateOf(false) }
     var menuAccount by remember { mutableStateOf<MuseAccount?>(null) }
     var renameTarget by remember { mutableStateOf<MuseAccount?>(null) }
 
@@ -662,6 +710,17 @@ private fun AkunPage(
                     }
                     Spacer(modifier = Modifier.width(9.dp))
                     NfdChip(text = "+ Tambah akun", on = false, onClick = { showAdd = true })
+                }
+                Spacer(modifier = Modifier.height(9.dp))
+                // Backup & restore (format sama dengan Muse Multi) + proxy global.
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    NfdChip(text = "Backup", on = false, onClick = onExportBackup)
+                    NfdChip(text = "Pulihkan", on = false, onClick = onImportBackup)
+                    NfdChip(
+                        text = if (ProxyManager.isEnabled(context)) "Proxy: aktif" else "Proxy",
+                        on = ProxyManager.isEnabled(context),
+                        onClick = { showProxy = true },
+                    )
                 }
             }
         }
@@ -754,6 +813,72 @@ private fun AkunPage(
             onSave = { newLabel -> onRenameAccount(account, newLabel); renameTarget = null },
         )
     }
+    if (showProxy) {
+        ProxyDialog(onDismiss = { showProxy = false })
+    }
+}
+
+/** Dialog proxy global (seperti Muse Multi): host + port, aktif/mati.
+ *  Proxy per akun tetap diterapkan saat akun dibuka (ProxyManager),
+ *  tapi belum ada UI per akun di v0.1.0. */
+@Composable
+private fun ProxyDialog(onDismiss: () -> Unit) {
+    val p = NfdColors
+    val context = LocalContext.current
+    var host by remember { mutableStateOf(ProxyManager.savedHost(context)) }
+    var port by remember { mutableStateOf(ProxyManager.savedPort(context)) }
+    var enabled by remember { mutableStateOf(ProxyManager.isEnabled(context)) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.glassStrong,
+        title = {
+            Text("Proxy", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Proxy global untuk semua WebView akun.",
+                    fontFamily = Jost, fontSize = 14.sp, color = p.inkSoft,
+                )
+                NfdField(value = host, onValueChange = { host = it }, placeholder = "Host (mis. 127.0.0.1)")
+                NfdField(value = port, onValueChange = { port = it.filter { c -> c.isDigit() } }, placeholder = "Port (mis. 8080)")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Aktifkan proxy", fontFamily = Jost, fontSize = 15.sp, color = p.ink, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = enabled,
+                        onCheckedChange = { enabled = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = p.sage,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = p.track,
+                            uncheckedBorderColor = p.edgeSoft,
+                        ),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            NfdButton(text = "Terapkan", solid = true, onClick = {
+                if (enabled) {
+                    val ok = ProxyManager.apply(context, host.trim(), port.trim())
+                    Toast.makeText(
+                        context,
+                        if (ok) "Proxy diterapkan" else "Proxy gagal — cek host & port",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    if (ok) onDismiss()
+                } else {
+                    ProxyManager.clear(context)
+                    Toast.makeText(context, "Proxy dimatikan", Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                }
+            })
+        },
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    )
 }
 
 @Composable
@@ -794,6 +919,12 @@ private fun GrupPage(
     onCreateGroup: (String, List<String>) -> Unit,
     onUpdateGroup: (LocalGroup, String, List<String>) -> Unit,
     onDeleteGroup: (LocalGroup) -> Unit,
+    onToggleGroupPin: (LocalGroup) -> Unit = {},
+    onSetRelayRounds: (LocalGroup, Int) -> Unit = { _, _ -> },
+    onSetTransportMode: (LocalGroup, String) -> Unit = { _, _ -> },
+    onStartAutoMode: (LocalGroup) -> Unit = {},
+    onStopAutoMode: () -> Unit = {},
+    autoRunningGroupId: String? = null,
     onOpenGroupChat: (LocalGroup) -> Unit,
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onStopRelay: () -> Unit,
@@ -805,6 +936,7 @@ private fun GrupPage(
     var renameTarget by remember { mutableStateOf<LocalGroup?>(null) }
     var deleteTarget by remember { mutableStateOf<LocalGroup?>(null) }
     val visibleGroups = groups.filter { it.privateAccountId == null }
+        .sortedWith(compareByDescending<LocalGroup> { it.pinned }.thenBy { it.name })
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionHead(
@@ -829,12 +961,18 @@ private fun GrupPage(
                 accounts = accounts,
                 relayRunning = relayRunningGroupId == group.id,
                 relayStatusText = relayStatusText,
+                autoRunning = autoRunningGroupId == group.id,
                 onSendGroupMessage = onSendGroupMessage,
                 onRunQa = onRunQa,
                 onSetQaMode = onSetQaMode,
                 onOpenGroupChat = onOpenGroupChat,
                 onLongPress = { menuGroup = group },
                 onChangeGroupPhoto = onChangeGroupPhoto,
+                onTogglePin = { onToggleGroupPin(group) },
+                onSetRelayRounds = { rounds -> onSetRelayRounds(group, rounds) },
+                onSetTransportMode = { mode -> onSetTransportMode(group, mode) },
+                onStartAutoMode = { onStartAutoMode(group) },
+                onStopAutoMode = onStopAutoMode,
                 onStopRelay = onStopRelay,
             )
         }
@@ -902,6 +1040,12 @@ private fun GroupCard(
     onOpenGroupChat: (LocalGroup) -> Unit,
     onLongPress: () -> Unit = {},
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
+    onTogglePin: () -> Unit = {},
+    onSetRelayRounds: (Int) -> Unit = {},
+    onSetTransportMode: (String) -> Unit = {},
+    onStartAutoMode: () -> Unit = {},
+    onStopAutoMode: () -> Unit = {},
+    autoRunning: Boolean = false,
     onStopRelay: () -> Unit,
 ) {
     val p = NfdColors
@@ -954,9 +1098,22 @@ private fun GroupCard(
                         .padding(horizontal = 11.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = if (relayRunning) "Rotasi jalan" else "Aktif",
+                        text = if (relayRunning) "Rotasi jalan" else if (autoRunning) "Otomatis jalan" else "Aktif",
                         fontFamily = Jost, fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp, color = p.ok,
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                // Sematkan grup (seperti Muse Multi — grup tersemat naik ke atas).
+                IconButton(
+                    onClick = onTogglePin,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PushPin,
+                        contentDescription = if (group.pinned) "Lepas sematan" else "Sematkan grup",
+                        tint = if (group.pinned) p.gold else p.inkSoft,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -977,6 +1134,54 @@ private fun GroupCard(
                         uncheckedTrackColor = p.track,
                         uncheckedBorderColor = p.edgeSoft,
                     ),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            // Jalur kirim (realtime SKY wajib jalan — setTransportMode
+            // merutekan sendGroupMessage ke Bridge/Realtime/WebView).
+            Text("Jalur kirim", fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
+                    NfdChip(
+                        text = label,
+                        on = group.transportMode == mode,
+                        onClick = { onSetTransportMode(mode) },
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Putaran relay", fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NfdChip(text = "−", on = false, onClick = {
+                        onSetRelayRounds((group.relayRounds - 1).coerceIn(1, 10))
+                    })
+                    Text(
+                        text = "${group.relayRounds}×",
+                        fontFamily = DmMono, fontSize = 14.sp, color = p.ink,
+                        modifier = Modifier.width(36.dp),
+                        textAlign = TextAlign.Center,
+                    )
+                    NfdChip(text = "+", on = false, onClick = {
+                        onSetRelayRounds((group.relayRounds + 1).coerceIn(1, 10))
+                    })
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Mode Otomatis", fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                NfdButton(
+                    text = if (autoRunning) "Berhenti Otomatis" else "Jalankan Otomatis",
+                    onClick = { if (autoRunning) onStopAutoMode() else onStartAutoMode() },
                 )
             }
             if (relayRunning) {

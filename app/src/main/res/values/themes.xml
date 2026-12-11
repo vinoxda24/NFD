@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NFD" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowBackground">#100E16</item>
-        <item name="android:statusBarColor">#100E16</item>
-        <item name="android:navigationBarColor">#100E16</item>
+    <!-- Tema NFD: window translusen sampai ke wallpaper HP (tembus SAMAR —
+         scrim tebal + kaca pekat di Compose yang menjaga keterbacaan,
+         pelajaran M use v0.1.7: scrim 0.20 terlalu tembus). -->
+    <style name="Theme.NFD" parent="android:Theme.Material.DayNight.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

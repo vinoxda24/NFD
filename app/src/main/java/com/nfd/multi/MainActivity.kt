@@ -77,6 +77,7 @@ import com.nfd.multi.ui.AccentPreset
 import com.nfd.multi.ui.AgentStore
 import com.nfd.multi.ui.DailyActivityPoint
 import com.nfd.multi.ui.FeedItem
+import com.nfd.multi.ui.GlassLabState
 import com.nfd.multi.ui.GroupAttachment
 import com.nfd.multi.ui.HomeTelemetry
 import com.nfd.multi.ui.LocalGroup
@@ -589,6 +590,7 @@ class MainActivity : ComponentActivity() {
                             onToggleQa = { enabled -> setGroupQaMode(currentOpenGroup, enabled) },
                             onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
                             onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
+                            onEditMessage = { message, text -> editGroupMessage(currentOpenGroup, message, text) },
                             onStopRelay = { stopRelay() },
                         )
                     } else {
@@ -604,7 +606,9 @@ class MainActivity : ComponentActivity() {
                             onTabSelected = { selectedTab = it },
                             syncing = syncingQuotas,
                             relayRunningGroupId = relayRunningGroupId,
+                            autoRunningGroupId = autoRunningGroupId,
                             relayStatusText = relayStatusText,
+                            telemetry = telemetry,
                             actions = NfdActions(
                                 onSyncQuotas = { syncAllQuotas() },
                                 onOpenAccount = { target -> openAccount(target) },
@@ -622,6 +626,14 @@ class MainActivity : ComponentActivity() {
                                 onCreateGroup = { name, memberIds -> createGroup(name, memberIds) },
                                 onUpdateGroup = { target, name, memberIds -> updateGroup(target, name, memberIds) },
                                 onDeleteGroup = { target -> deleteGroup(target) },
+                                onToggleGroupPin = { target -> toggleGroupPin(target) },
+                                onSetRelayRounds = { target, rounds -> setGroupRelay(target, target.relayEnabled, rounds) },
+                                onSetTransportMode = { target, mode -> setTransportMode(target, mode) },
+                                onStartAutoMode = { target -> startAutoMode(target) },
+                                onStopAutoMode = { stopAutoMode() },
+                                onEditGroupMessage = { target, message, text -> editGroupMessage(target, message, text) },
+                                onExportBackup = { backupLauncher.launch("nfd-backup.json") },
+                                onImportBackup = { restoreLauncher.launch(arrayOf("application/json")) },
                                 onOpenGroupChat = { target -> openGroup = target },
                                 onChangeAccountPhoto = { target -> pickProfilePhoto(PhotoTarget.Account(target.id)) },
                                 onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
@@ -815,6 +827,9 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun configureSystemBars(isHome: Boolean) {
+        // Window translusen: latar window transparan supaya wallpaper HP
+        // tembus samar di balik background Salt + scrim (Compose).
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         if (isHome) {
             // v1.9.81: bar sistem transparan + edge-to-edge — background
             // (canvas + motif) mengalir sampai tepi layar, jadi bar atas/
@@ -1010,6 +1025,60 @@ class MainActivity : ComponentActivity() {
         profilePhotoLauncher.launch(
             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         )
+    }
+
+    // Backup & restore (PRIORITAS v0.1.0 — format sama dengan Muse Multi:
+    // JSON {"app":"muse-multi","backupVersion":1,"prefs":{...}}, jadi
+    // backup Muse Multi bisa dipulihkan di NFD dan sebaliknya).
+    private val backupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val ok = BackupManager.exportTo(this, uri)
+            Toast.makeText(
+                this,
+                if (ok) "Backup tersimpan" else "Backup gagal",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private val restoreLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val ok = BackupManager.importFrom(this, uri)
+            Toast.makeText(
+                this,
+                if (ok) "Restore selesai — memuat ulang data…" else "Restore gagal",
+                Toast.LENGTH_LONG
+            ).show()
+            if (ok) reloadAllAfterRestore()
+        }
+    }
+
+    /** Muat ulang semua state dari SharedPreferences setelah restore,
+     *  supaya akun/grup/pesan/agen/Lab Kaca langsung tampil tanpa
+     *  restart app (pola lama Muse Multi memakai recreate()). */
+    private fun reloadAllAfterRestore() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val loadedAccounts = runCatching { accountRepository.loadAccounts() }.getOrDefault(emptyList())
+            val loadedGroups = runCatching { groupRepository.loadGroups() }.getOrDefault(emptyList())
+            val loadedMessages = runCatching { groupRepository.loadMessages() }.getOrDefault(emptyList())
+            val loadedDaily = runCatching { accountRepository.loadRecentDailyActivity() }.getOrDefault(emptyList())
+            val loadedAgents = runCatching { AgentStore.load(this@MainActivity) }.getOrDefault(emptyList())
+            withContext(Dispatchers.Main) {
+                accounts = loadedAccounts
+                groups = loadedGroups
+                groupMessages = loadedMessages
+                dailyActivity = loadedDaily
+                agents = loadedAgents
+                GlassLabState.load(this@MainActivity)
+                ProxyManager.applySaved(this@MainActivity)
+                BridgePollingService.startIfNeeded(this@MainActivity)
+                refreshTelemetry(probeNetwork = false, checkCookies = true)
+            }
+        }
     }
 
     private fun createGroup(name: String, memberIds: List<String>) {

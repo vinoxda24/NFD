@@ -1,8 +1,10 @@
 package com.nfd.multi.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +15,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,8 +53,12 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
 import java.util.Calendar
 
 // ======================================================================
@@ -275,6 +284,7 @@ fun AktivitasPage(
     groupMessages: List<LocalGroupMessage>,
     dailyActivity: List<DailyActivityPoint>,
     feedItems: List<FeedItem>,
+    telemetry: HomeTelemetry? = null,
 ) {
     val p = NfdColors
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -323,6 +333,28 @@ fun AktivitasPage(
                             fontSize = 12.sp, color = p.inkSoft,
                         )
                     }
+                }
+            }
+        }
+        // Kartu Sesi (telemetri lokal — WebView hangat, cookie, RAM).
+        telemetry?.let { t ->
+            GlassCard(shape = RoundedCornerShape(26.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp)) {
+                    Text(
+                        text = "Sesi",
+                        fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+                        fontSize = 20.sp, color = p.ink,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    SessionRow(label = "WebView hangat", value = "${t.warmWebViewCount}")
+                    SessionRow(label = "Profil ber-cookie", value = "${t.cookieProfileCount}")
+                    SessionRow(label = "Versi WebView", value = t.webViewVersion)
+                    SessionRow(label = "RAM app", value = "${t.appHeapUsedMb} / ${t.appHeapMaxMb} MB")
+                    SessionRow(label = "RAM perangkat", value = "${t.deviceRamPercent}% terpakai")
+                    SessionRow(
+                        label = "muse.ai",
+                        value = when (t.museOnline) { true -> "online"; false -> "offline"; null -> "—" },
+                    )
                 }
             }
         }
@@ -381,6 +413,7 @@ fun AktivitasPage(
 // LAYAR CHAT GRUP (penuh) — dibuka dari kartu grup.
 // ======================================================================
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NfdGroupChat(
     group: LocalGroup,
@@ -394,15 +427,29 @@ fun NfdGroupChat(
     onToggleQa: (Boolean) -> Unit,
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onChangeSenderPhoto: (String) -> Unit = {},
+    onEditMessage: (LocalGroupMessage, String) -> Unit = { _, _ -> },
     onStopRelay: () -> Unit,
 ) {
     val p = NfdColors
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
     var input by remember { mutableStateOf("") }
+    // Menu long-press gelembung: Salin (+ Edit untuk pesan sendiri).
+    var msgMenu by remember { mutableStateOf<LocalGroupMessage?>(null) }
+    var editMsg by remember { mutableStateOf<LocalGroupMessage?>(null) }
+    var editText by remember { mutableStateOf("") }
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
     }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        NfdBackground()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
         // Header kaca.
         Row(
             modifier = Modifier
@@ -501,7 +548,9 @@ fun NfdGroupChat(
                             me = me,
                             sys = sys,
                             fromColor = senderColor,
-                            modifier = Modifier.align(if (me) Alignment.CenterEnd else Alignment.CenterStart),
+                            modifier = Modifier
+                                .align(if (me) Alignment.CenterEnd else Alignment.CenterStart)
+                                .combinedClickable(onClick = {}, onLongClick = { msgMenu = msg }),
                         )
                     }
                 } else {
@@ -522,7 +571,9 @@ fun NfdGroupChat(
                             me = false,
                             sys = false,
                             fromColor = senderColor,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .combinedClickable(onClick = {}, onLongClick = { msgMenu = msg }),
                         )
                     }
                 }
@@ -545,6 +596,72 @@ fun NfdGroupChat(
                 onSend(input)
                 input = ""
             })
+        }
+        }
+        // Menu long-press gelembung: Salin (+ Edit untuk pesan sendiri).
+        msgMenu?.let { msg ->
+            AlertDialog(
+                onDismissRequest = { msgMenu = null },
+                containerColor = p.glassStrong,
+                title = {
+                    Text("Pesan", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Salin",
+                            fontFamily = Jost, fontSize = 16.sp, color = p.ink,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    clipboard.setText(AnnotatedString(msg.text))
+                                    Toast.makeText(context, "Tersalin", Toast.LENGTH_SHORT).show()
+                                    msgMenu = null
+                                }
+                                .padding(vertical = 10.dp),
+                        )
+                        if (msg.senderId == "user") {
+                            Text(
+                                text = "Edit pesan",
+                                fontFamily = Jost, fontSize = 16.sp, color = p.ink,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        editText = msg.text
+                                        editMsg = msg
+                                        msgMenu = null
+                                    }
+                                    .padding(vertical = 10.dp),
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    NfdButton(text = "Tutup", onClick = { msgMenu = null })
+                },
+            )
+        }
+        editMsg?.let { msg ->
+            AlertDialog(
+                onDismissRequest = { editMsg = null },
+                containerColor = p.glassStrong,
+                title = {
+                    Text("Edit pesan", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                },
+                text = {
+                    NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan")
+                },
+                confirmButton = {
+                    NfdButton(text = "Simpan", solid = true, onClick = {
+                        if (editText.isBlank()) return@NfdButton
+                        onEditMessage(msg, editText)
+                        editMsg = null
+                    })
+                },
+                dismissButton = {
+                    NfdButton(text = "Batal", onClick = { editMsg = null })
+                },
+            )
         }
     }
 }
@@ -898,4 +1015,112 @@ private fun StatCard(num: String, numSmall: String, label: String, modifier: Mod
     }
 }
 
+@Composable
+private fun SessionRow(label: String, value: String) {
+    val p = NfdColors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, fontFamily = Jost, fontSize = 14.sp, color = p.inkSoft)
+        Text(text = value, fontFamily = DmMono, fontSize = 13.sp, color = p.ink)
+    }
+}
 
+// ======================================================================
+// LAB KACA (seperti Velix): atur blur, opasitas kaca, glow, scrim.
+// Perubahan langsung tersimpan + diterapkan ke seluruh UI.
+// ======================================================================
+
+@Composable
+fun GlassLabDialog(onDismiss: () -> Unit) {
+    val p = NfdColors
+    val context = LocalContext.current
+    val lab = GlassLabState.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.glassStrong,
+        title = {
+            Text("Lab Kaca", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                GlassLabSlider(
+                    label = "Besar blur",
+                    valueText = "${lab.blurDp.toInt()} dp",
+                    value = lab.blurDp,
+                    range = 0f..40f,
+                    onChange = { GlassLabState.update(context, lab.copy(blurDp = it)) },
+                )
+                GlassLabSlider(
+                    label = "Opasitas kaca",
+                    valueText = "${(lab.glassAlpha * 100).toInt()}%",
+                    value = lab.glassAlpha,
+                    range = 0.30f..0.90f,
+                    onChange = { GlassLabState.update(context, lab.copy(glassAlpha = it)) },
+                )
+                GlassLabSlider(
+                    label = "Intensitas glow",
+                    valueText = "${(lab.glowAlpha * 100).toInt()}%",
+                    value = lab.glowAlpha,
+                    range = 0f..1f,
+                    onChange = { GlassLabState.update(context, lab.copy(glowAlpha = it)) },
+                )
+                GlassLabSlider(
+                    label = "Scrim gelap",
+                    valueText = "${(lab.scrimAlpha * 100).toInt()}%",
+                    value = lab.scrimAlpha,
+                    range = 0.30f..0.85f,
+                    onChange = { GlassLabState.update(context, lab.copy(scrimAlpha = it)) },
+                )
+                Text(
+                    text = "Scrim tebal + kaca pekat = teks tetap terbaca walau wallpaper tembus samar.",
+                    fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        },
+        confirmButton = {
+            NfdButton(text = "Tutup", solid = true, onClick = onDismiss)
+        },
+        dismissButton = {
+            NfdButton(
+                text = "Reset",
+                onClick = { GlassLabState.update(context, GlassLab.Default) },
+            )
+        },
+    )
+}
+
+@Composable
+private fun GlassLabSlider(
+    label: String,
+    valueText: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onChange: (Float) -> Unit,
+) {
+    val p = NfdColors
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(text = label, fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
+            Text(text = valueText, fontFamily = DmMono, fontSize = 13.sp, color = p.gold)
+        }
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = p.gold2,
+                activeTrackColor = p.gold2,
+                inactiveTrackColor = p.track,
+            ),
+        )
+    }
+}
