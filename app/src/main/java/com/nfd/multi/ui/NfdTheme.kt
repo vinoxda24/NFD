@@ -36,9 +36,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.os.Build
@@ -240,20 +240,15 @@ val LocalGlassLab = compositionLocalOf<GlassLab> { GlassLab.Default }
 val NfdColors: NfdPalette
     @Composable get() = LocalNfdPalette.current
 
-// ---- Tipografi: SEMUA Neue Einstellung (font Bos, 9 weight) ----
-// Judul tebal = Bold/ExtraBold, isi = Regular/Medium, label kecil =
-// Light/Regular. Playfair Display, Jost, dan DM Mono dari desain
-// Baru 6 sudah diganti semua — tidak ada sisa.
+// ---- Tipografi: SEMUA Neue Einstellung SemiBold (font Bos) ----
+// v0.1.4 (perintah Bos): semua teks di app pakai SemiBold — judul,
+// isi, tombol, label, pil, dock, semua. Tidak ada lagi Regular /
+// Medium / Bold. Caranya: FontFamily hanya berisi file SemiBold,
+// jadi weight apa pun yang diminta dirender sebagai SemiBold.
+// Playfair Display, Jost, dan DM Mono dari desain Baru 6 sudah
+// diganti semua — tidak ada sisa.
 val NeueEinstellung = FontFamily(
-    Font(R.font.neue_einstellung_thin, FontWeight.Thin),
-    Font(R.font.neue_einstellung_extralight, FontWeight.ExtraLight),
-    Font(R.font.neue_einstellung_light, FontWeight.Light),
-    Font(R.font.neue_einstellung_regular, FontWeight.Normal),
-    Font(R.font.neue_einstellung_medium, FontWeight.Medium),
-    Font(R.font.neue_einstellung_semibold, FontWeight.SemiBold),
-    Font(R.font.neue_einstellung_bold, FontWeight.Bold),
-    Font(R.font.neue_einstellung_extrabold, FontWeight.ExtraBold),
-    Font(R.font.neue_einstellung_black, FontWeight.Black),
+    Font(R.font.neue_einstellung_semibold),
 )
 
 /** Pembungkus tema aplikasi: palet (terang/gelap ikut sistem) + Haze + Lab Kaca. */
@@ -307,7 +302,14 @@ fun NfdTheme(content: @Composable () -> Unit) {
         LocalHazeState provides hazeState,
         LocalGlassLab provides GlassLabState.current,
     ) {
-        MaterialTheme(colorScheme = scheme) { content() }
+        MaterialTheme(
+            colorScheme = scheme,
+            // v0.1.4: semua teks SemiBold — tipografi default pun pakai
+            // NeueEinstellung (yang kini hanya berisi file SemiBold),
+            // jadi teks WebView/header/dialog tanpa fontFamily eksplisit
+            // ikut SemiBold.
+            typography = Typography(defaultFontFamily = NeueEinstellung),
+        ) { content() }
     }
 }
 
