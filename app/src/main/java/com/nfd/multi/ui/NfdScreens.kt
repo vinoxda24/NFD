@@ -313,8 +313,21 @@ private fun TopBar(
                 .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // v0.1.9: tulisan "NFD" di top bar DIHAPUS (perintah
-                // Bos) — top bar hanya pil "Sinkron kuota" saja.
+                // v0.1.9 (koreksi Bos): tulisan "NFD" di top bar
+                // DIKEMBALIKAN — jangan dihapus. Fontnya diganti
+                // BOLD (Neue Einstellung Bold, didaftarkan di
+                // NfdTheme). "N" warna ink, "FD" warna emas,
+                // tanpa italic — warnanya tetap seperti semula.
+                Text(
+                    text = "N",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp, color = p.ink,
+                )
+                Text(
+                    text = "FD",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp, color = p.gold,
+                )
                 Spacer(modifier = Modifier.weight(1f))
                 if (wide) {
                     NfdTab.entries.forEach { tab ->
@@ -344,9 +357,8 @@ private fun TopBar(
                 // terbaca. Tombol solid lain tidak diubah.
                 // v0.1.9: ikon pencarian + gerigi DIHAPUS dari top
                 // bar halaman utama (perintah Bos, screenshot
-                // 19534_7_x6q5.jpg) dan tulisan "NFD" juga
-                // dihapus — top bar hanya pil "Sinkron kuota".
-                // Pencarian + gerigi tetap ada di header chat
+                // 19534_7_x6q5.jpg) — keduanya cuma ada di chat
+                // saja. Pencarian + gerigi tetap ada di header chat
                 // grup/chat per akun.
                 NfdButton(
                     text = if (syncing) "Menyinkron…" else "Sinkron kuota",
@@ -357,8 +369,6 @@ private fun TopBar(
             }
         }
     }
-}
-
 }
 
 // ======================================================================

@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.app.Activity
@@ -268,8 +269,12 @@ val NfdColors: NfdPalette
 // berisi file SemiBold, jadi weight apa pun yang diminta dirender
 // sebagai SemiBold. Playfair Display, Jost, dan DM Mono dari
 // desain Baru 6 sudah diganti semua — tidak ada sisa.
+// v0.1.9 (koreksi Bos): SATU pengecualian — tulisan "NFD" di top
+// bar pakai BOLD. Karena itu file Bold didaftarkan di sini dengan
+// FontWeight.Bold; semua teks lain tetap SemiBold eksplisit.
 val NeueEinstellung = FontFamily(
     Font(R.font.neue_einstellung_semibold),
+    Font(R.font.neue_einstellung_bold, FontWeight.Bold),
 )
 
 /** Pembungkus tema aplikasi: palet (terang/gelap ikut sistem) + Haze + Lab Kaca. */
