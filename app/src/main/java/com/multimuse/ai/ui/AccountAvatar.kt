@@ -1,8 +1,13 @@
 package com.multimuse.ai.ui
 
-import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.ByteBuffer
 import android.os.Build
 import android.widget.ImageView
 import android.net.Uri
@@ -25,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -54,25 +58,98 @@ private object AvatarBitmapCache {
     }
 }
 
-/** Decode tersampel maks ~256px di IO, memakai cache di atas. */
-private suspend fun decodeAvatarBitmap(
+/** v1.9.207: cache byte mentah avatar (per URI, maks 8, cap 4 MB) —
+ *  scroll pergi-balik tidak baca disk lagi; decode drawable dari
+ *  memori di IO tetap jauh lebih murah daripada decode full-res
+ *  dari disk di main thread. */
+private object AvatarBytesCache {
+    private val map = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<String, ByteArray>
+        ): Boolean = size > 8
+    }
+
+    @Synchronized
+    fun get(key: String): ByteArray? = map[key]
+
+    @Synchronized
+    fun put(key: String, bytes: ByteArray) {
+        map[key] = bytes
+    }
+}
+
+private fun readCappedAvatarBytes(input: InputStream, maxBytes: Int): ByteArray? {
+    return runCatching {
+        input.use {
+            val buf = ByteArray(32 * 1024)
+            val out = java.io.ByteArrayOutputStream()
+            var total = 0
+            while (true) {
+                val n = it.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > maxBytes) return null
+                out.write(buf, 0, n)
+            }
+            out.toByteArray()
+        }
+    }.getOrNull()
+}
+
+/** v1.9.207: decode drawable avatar di IO, di-sampling ke [targetPx].
+ *  Menggantikan decodeAvatarBitmap + ImageDecoder di factory/update
+ *  AndroidView — keduanya jalan di main thread, full-res 2576x2576,
+ *  tiap avatar masuk-keluar layar saat scroll (logcat Bos v1.9.206:
+ *  SkJpegCodec onGetPixels 5x dalam 21 detik + frame skip 30-38).
+ *  GIF tetap animasi (AnimatedImageDrawable); statis masuk cache
+ *  bitmap per URI+target supaya scroll tidak decode ulang. */
+private suspend fun decodeAvatarDrawable(
     context: android.content.Context,
-    uriString: String
-): android.graphics.Bitmap? = withContext(Dispatchers.IO) {
-    AvatarBitmapCache.get(uriString)?.let { return@withContext it }
+    uriString: String,
+    targetPx: Int
+): Drawable? = withContext(Dispatchers.IO) {
+    val cacheKey = "$uriString@$targetPx"
+    AvatarBitmapCache.get(cacheKey)?.let {
+        return@withContext BitmapDrawable(context.resources, it)
+    }
     runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(Uri.parse(uriString))?.use {
-            BitmapFactory.decodeStream(it, null, bounds)
+        val bytes = AvatarBytesCache.get(uriString) ?: run {
+            val read = if (uriString.startsWith("http://") || uriString.startsWith("https://")) {
+                val connection = (URL(uriString).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                    instanceFollowRedirects = true
+                }
+                try {
+                    check(connection.responseCode in 200..299) { "HTTP ${connection.responseCode}" }
+                    readCappedAvatarBytes(connection.inputStream, 4 * 1024 * 1024)
+                } finally {
+                    connection.disconnect()
+                }
+            } else {
+                context.contentResolver.openInputStream(Uri.parse(uriString))?.let {
+                    readCappedAvatarBytes(it, 4 * 1024 * 1024)
+                }
+            }
+            read?.also { AvatarBytesCache.put(uriString, it) }
+                ?: return@runCatching null
         }
-        var sample = 1
-        while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) {
-            sample *= 2
+        val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
+        val drawable = ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+            val w = info.size.width
+            val h = info.size.height
+            val scale = minOf(1f, targetPx / maxOf(w, h).toFloat())
+            if (scale < 1f) {
+                decoder.setTargetSize(
+                    maxOf(1, (w * scale).toInt()),
+                    maxOf(1, (h * scale).toInt())
+                )
+            }
         }
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        context.contentResolver.openInputStream(Uri.parse(uriString))?.use {
-            BitmapFactory.decodeStream(it, null, opts)
-        }?.also { AvatarBitmapCache.put(uriString, it) }
+        if (drawable is BitmapDrawable) {
+            drawable.bitmap?.let { AvatarBitmapCache.put(cacheKey, it) }
+        }
+        drawable
     }.getOrNull()
 }
 
@@ -106,14 +183,18 @@ fun AccountAvatar(
                 com.multimuse.ai.ProfilePhotoStore.get(context, it)
             }
     }
-    // v1.9.206 (P7): decode di IO (produceState), bukan sinkron di
-    // remember saat composition — v1.9.174 mengklaim sudah diperbaiki,
-    // tapi decode 2× (bounds + sampled) masih jalan di main thread.
     val uriString = storedUri ?: uriOverride ?: account?.avatarUri
-    val bitmap by produceState<android.graphics.Bitmap?>(
-        initialValue = null, uriString
+    // v1.9.207: decode drawable (termasuk GIF) di IO + sampling ke
+    // ukuran tampil — factory/update AndroidView di bawah TIDAK lagi
+    // decode apa pun di main thread.
+    val targetPx = remember(size) {
+        (size.value * context.resources.displayMetrics.density)
+            .toInt().coerceIn(48, 512)
+    }
+    val avatarDrawable by produceState<Drawable?>(
+        initialValue = null, uriString, targetPx
     ) {
-        value = uriString?.let { decodeAvatarBitmap(context, it) }
+        value = uriString?.let { decodeAvatarDrawable(context, it, targetPx) }
     }
     Box(
         modifier = modifier
@@ -129,47 +210,27 @@ fun AccountAvatar(
             ),
         contentAlignment = Alignment.Center
     ) {
-        // v1.9.206: salin ke val lokal — smart cast tidak berlaku untuk
-        // delegated property (produceState) di cabang else-if di bawah.
-        val staticBitmap = bitmap
-        if (uriString != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // v1.9.207: AndroidView hanya memasang drawable yang sudah
+        // di-decode di IO (produceState di atas). Tidak ada decode di
+        // factory/update — inilah yang bikin scroll avatar berat.
+        val drawable = avatarDrawable
+        if (uriString != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && drawable != null) {
             AndroidView(
                 factory = { ctx ->
                     ImageView(ctx).apply {
                         scaleType = ImageView.ScaleType.CENTER_CROP
-                        tag = uriString
-                        runCatching {
-                            val source = ImageDecoder.createSource(ctx.contentResolver, Uri.parse(uriString))
-                            val drawable = ImageDecoder.decodeDrawable(source)
-                            setImageDrawable(drawable)
-                            (drawable as? AnimatedImageDrawable)?.start()
-                        }.onFailure { bitmap?.let { setImageBitmap(it) } }
                     }
                 },
-                // v1.9.206 (P7): decode ulang HANYA bila URI berubah.
-                // Sebelumnya tiap recomposition men-decode full-res +
-                // restart AnimatedImageDrawable (GIF berkedip/berat).
                 update = { view ->
-                    if (view.tag != uriString) {
-                        view.tag = uriString
-                        runCatching {
-                            val source = ImageDecoder.createSource(view.context.contentResolver, Uri.parse(uriString))
-                            val drawable = ImageDecoder.decodeDrawable(source)
-                            view.setImageDrawable(drawable)
-                            (drawable as? AnimatedImageDrawable)?.start()
-                        }.onFailure { bitmap?.let { view.setImageBitmap(it) } }
-                    } else if (view.drawable == null) {
-                        bitmap?.let { view.setImageBitmap(it) }
+                    val key = uriString to targetPx
+                    if (view.tag != key) {
+                        (view.drawable as? AnimatedImageDrawable)?.stop()
+                        view.tag = key
+                        view.setImageDrawable(drawable)
+                        (drawable as? AnimatedImageDrawable)?.start()
                     }
                 },
                 modifier = Modifier.fillMaxSize()
-            )
-        } else if (staticBitmap != null) {
-            Image(
-                bitmap = staticBitmap.asImageBitmap(),
-                contentDescription = label,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
             )
         } else {
             Image(

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.widget.ImageView
 import java.nio.ByteBuffer
@@ -2635,6 +2636,7 @@ private fun downloadAttachment(context: Context, uriString: String, fileName: St
 
 @Composable
 private fun AnimatedAttachment(uriString: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     var bytes by remember(uriString) { mutableStateOf<ByteArray?>(null) }
     LaunchedEffect(uriString) {
         if (uriString.startsWith("http")) {
@@ -2644,25 +2646,47 @@ private fun AnimatedAttachment(uriString: String, modifier: Modifier = Modifier)
             }
         }
     }
+    // v1.9.207: decode GIF di IO (produceState) + sampling maks 1024px,
+    // bukan di update() AndroidView yang jalan di main thread full-res.
+    // Jalur ini yang bikin chat grup berat saat ada GIF/sticker.
+    val drawable by produceState<Drawable?>(initialValue = null, uriString, bytes?.size ?: -1) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val sourceBytes = if (uriString.startsWith("http")) {
+                    bytes ?: return@runCatching null
+                } else {
+                    context.contentResolver.openInputStream(Uri.parse(uriString))?.let {
+                        readCappedBytes(it, 10 * 1024 * 1024)
+                    } ?: return@runCatching null
+                }
+                val source = ImageDecoder.createSource(ByteBuffer.wrap(sourceBytes))
+                ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                    val w = info.size.width
+                    val h = info.size.height
+                    val scale = minOf(1f, 1024f / maxOf(w, h))
+                    if (scale < 1f) {
+                        decoder.setTargetSize(
+                            maxOf(1, (w * scale).toInt()),
+                            maxOf(1, (h * scale).toInt())
+                        )
+                    }
+                }
+            }.getOrNull()
+        }
+    }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && (!uriString.startsWith("http") || bytes != null)) {
         AndroidView(factory = { ctx ->
             ImageView(ctx).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                tag = uriString
             }
         }, update = { view ->
-            // v1.9.206 (P7): decode ulang HANYA bila URI/bytes berubah —
-            // sebelumnya tiap recompose men-decode + restart GIF.
+            // update() hanya memasang drawable — tidak ada decode di sini.
             val key = uriString to (bytes?.size ?: -1)
             if (view.tag != key) {
+                (view.drawable as? AnimatedImageDrawable)?.stop()
                 view.tag = key
-                runCatching {
-                    val source = if (uriString.startsWith("http")) ImageDecoder.createSource(ByteBuffer.wrap(bytes!!))
-                        else ImageDecoder.createSource(view.context.contentResolver, Uri.parse(uriString))
-                    val drawable = ImageDecoder.decodeDrawable(source)
-                    view.setImageDrawable(drawable)
-                    (drawable as? AnimatedImageDrawable)?.start()
-                }
+                view.setImageDrawable(drawable)
+                (drawable as? AnimatedImageDrawable)?.start()
             }
         }, modifier = modifier)
     }
