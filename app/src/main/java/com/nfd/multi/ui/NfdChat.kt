@@ -1050,6 +1050,43 @@ fun NfdGroupChat(
                 NfdButton(text = "Batal", onClick = { selectedIds = emptySet() })
             }
         }
+        // v0.1.8: pemilih mention — saat mengetik "@", muncul baris
+        // chip @all + @setiap anggota di atas composer (ala screenshot
+        // Bos); ketuk chip untuk menyisipkan mention ke pesan.
+        // Label anggota = akun grup + pengirim yang pernah berkirim
+        // di grup ini (mencakup anggota Bridge tanpa akun lokal).
+        val mentionAt = input.lastIndexOf('@')
+        val mentionQuery = if (mentionAt >= 0) input.substring(mentionAt + 1) else ""
+        val showMentions = mentionAt >= 0 && mentionQuery.none { it == ' ' || it == '\n' }
+        if (showMentions) {
+            val memberLabels = remember(group.memberIds, accounts, messages) {
+                val fromAccounts = accounts.filter { it.id in group.memberIds }.map { it.label }
+                val fromMessages = messages.map { it.senderLabel }
+                    .filter { it != "system" && it != "Kamu" }
+                    .distinct()
+                (fromAccounts + fromMessages.filter { it !in fromAccounts }).distinct()
+            }
+            val mentionOptions = listOf("all") + memberLabels.filter {
+                mentionQuery.isBlank() || it.contains(mentionQuery, ignoreCase = true)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                mentionOptions.forEach { label ->
+                    NfdChip(
+                        text = "@$label",
+                        on = false,
+                        onClick = {
+                            input = input.take(mentionAt) + "@$label "
+                        },
+                    )
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
