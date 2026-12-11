@@ -490,11 +490,11 @@ fun AktivitasPage(
 // LAYAR CHAT GRUP (penuh) — dibuka dari kartu grup.
 // ======================================================================
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
 // v0.1.8: pilihan menu lampiran di composer chat grup (tombol "+").
 enum class GroupAttachAction { CAMERA, PHOTO, VIDEO, AUDIO, FILE, POLL }
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 fun NfdGroupChat(
     group: LocalGroup,
     messages: List<LocalGroupMessage>,
