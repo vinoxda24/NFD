@@ -1116,6 +1116,7 @@ fun GroupMenuDialog(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onAdd: () -> Unit,
+    onTogglePin: () -> Unit = {},
 ) {
     val p = NfdColors
     AlertDialog(
@@ -1126,8 +1127,15 @@ fun GroupMenuDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Menu long-press kartu grup: Edit, Hapus, Tambah.
-                listOf("Edit grup" to onEdit, "Hapus grup" to onDelete, "Tambah grup" to onAdd).forEach { (label, action) ->
+                // Menu kartu grup (long-press / titik tiga): Sematkan,
+                // Edit, Hapus, Tambah. Sematkan pindah ke sini saat
+                // tombol pin di kartu diganti titik tiga (v0.1.6).
+                listOf(
+                    (if (group.pinned) "Lepas sematan" else "Sematkan grup") to onTogglePin,
+                    "Edit grup" to onEdit,
+                    "Hapus grup" to onDelete,
+                    "Tambah grup" to onAdd,
+                ).forEach { (label, action) ->
                     Text(
                         text = label,
                         fontFamily = NeueEinstellung, fontSize = 16.sp,

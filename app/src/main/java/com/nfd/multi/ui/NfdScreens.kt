@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Tune
@@ -1166,7 +1167,7 @@ private fun GrupPage(
                 onOpenGroupChat = onOpenGroupChat,
                 onLongPress = { menuGroup = group },
                 onChangeGroupPhoto = onChangeGroupPhoto,
-                onTogglePin = { onToggleGroupPin(group) },
+                onOpenMenu = { menuGroup = group },
             )
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
@@ -1190,6 +1191,7 @@ private fun GrupPage(
             onEdit = { renameTarget = group; menuGroup = null },
             onDelete = { deleteTarget = group; menuGroup = null },
             onAdd = { showCreate = true; menuGroup = null },
+            onTogglePin = { onToggleGroupPin(group); menuGroup = null },
         )
     }
     renameTarget?.let { group ->
@@ -1231,7 +1233,7 @@ private fun GroupCard(
     onOpenGroupChat: (LocalGroup, String?) -> Unit,
     onLongPress: () -> Unit = {},
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
-    onTogglePin: () -> Unit = {},
+    onOpenMenu: () -> Unit = {},
 ) {
     // v0.1.6: KARTU GRUP DIRAPIHKAN ala Muse Multi (screenshot
     // 19472_87_jkda.jpg + GroupsPage.kt GroupCard) — kartu ringkas:
@@ -1347,16 +1349,18 @@ private fun GroupCard(
                     )
                 }
             }
-            // Sematkan grup (seperti Muse Multi — grup tersemat naik ke atas).
+            // Menu titik tiga ala Muse Multi — buka menu kartu yang
+            // sama dengan long-press (Sematkan/Edit/Hapus/Tambah).
+            // Ikon pin kecil di depan nama tetap penanda grup tersemat.
             IconButton(
-                onClick = onTogglePin,
+                onClick = onOpenMenu,
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.PushPin,
-                    contentDescription = if (group.pinned) "Lepas sematan" else "Sematkan grup",
-                    tint = if (group.pinned) p.gold else p.inkSoft,
-                    modifier = Modifier.size(18.dp),
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "Opsi grup",
+                    tint = p.inkSoft,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
