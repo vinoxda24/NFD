@@ -469,6 +469,15 @@ fun NfdGroupChat(
     onChangeSenderPhoto: (String) -> Unit = {},
     onEditMessage: (LocalGroupMessage, String) -> Unit = { _, _ -> },
     onStopRelay: () -> Unit,
+    /** v0.1.6: kontrol grup pindah dari kartu daftar ke layar chat
+     *  (tab Grup kini ringkas ala Muse Multi; kontrol tinggal di
+     *  chat seperti GroupChatView Muse Multi). */
+    onSetTransportMode: (String) -> Unit = {},
+    onSetRelayRounds: (Int) -> Unit = {},
+    onStartAutoMode: () -> Unit = {},
+    onStopAutoMode: () -> Unit = {},
+    onRunQa: (String) -> Unit = {},
+    autoRunning: Boolean = false,
     /** v0.1.1 "buka pesan di peringkatnya": id pesan tujuan lompat
      *  (dari notifikasi mention / ketukan kutipan / pratinjau grup).
      *  Null = perilaku lama, buka di pesan terakhir. */
@@ -480,6 +489,8 @@ fun NfdGroupChat(
     val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
     var input by remember { mutableStateOf("") }
+    // v0.1.6: topik Tanya Jawab (dulu di kartu daftar grup).
+    var qaTopic by remember { mutableStateOf("") }
     // Menu long-press gelembung: Salin (+ Edit untuk pesan sendiri).
     var msgMenu by remember { mutableStateOf<LocalGroupMessage?>(null) }
     var editMsg by remember { mutableStateOf<LocalGroupMessage?>(null) }
@@ -639,6 +650,71 @@ fun NfdGroupChat(
                 ),
             )
         }
+        }
+        // v0.1.6: KONTROL GRUP (pindah dari kartu daftar — tab Grup
+        // kini ringkas ala Muse Multi; kontrol tinggal di layar chat,
+        // seperti GroupChatView Muse Multi): Jalur kirim, Putaran
+        // relay, Mode Otomatis, topik Tanya Jawab.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
+                    NfdChip(
+                        text = label,
+                        on = group.transportMode == mode,
+                        onClick = { onSetTransportMode(mode) },
+                    )
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Putaran relay", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NfdChip(text = "−", on = false, onClick = {
+                        onSetRelayRounds((group.relayRounds - 1).coerceIn(1, 10))
+                    })
+                    Text(
+                        text = "${group.relayRounds}×",
+                        fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink,
+                        modifier = Modifier.width(36.dp),
+                        textAlign = TextAlign.Center,
+                    )
+                    NfdChip(text = "+", on = false, onClick = {
+                        onSetRelayRounds((group.relayRounds + 1).coerceIn(1, 10))
+                    })
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Mode Otomatis", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
+                NfdButton(
+                    text = if (autoRunning) "Berhenti Otomatis" else "Jalankan Otomatis",
+                    onClick = { if (autoRunning) onStopAutoMode() else onStartAutoMode() },
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NfdField(
+                    value = qaTopic,
+                    onValueChange = { qaTopic = it },
+                    placeholder = "Topik Mode Tanya Jawab…",
+                    modifier = Modifier.weight(1f),
+                )
+                NfdButton(text = "Jalankan Tanya Jawab", onClick = {
+                    onRunQa(qaTopic.ifBlank { "topik grup" })
+                    qaTopic = ""
+                })
+            }
         }
         if (relayRunning) {
             Row(

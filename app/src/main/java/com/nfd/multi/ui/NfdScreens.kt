@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import android.os.Build
 import android.widget.Toast
 import com.nfd.multi.BridgeQuote
+import com.nfd.multi.ProfilePhotoStore
 import com.nfd.multi.ProxyManager
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -1110,24 +1111,44 @@ private fun GrupPage(
     var menuGroup by remember { mutableStateOf<LocalGroup?>(null) }
     var renameTarget by remember { mutableStateOf<LocalGroup?>(null) }
     var deleteTarget by remember { mutableStateOf<LocalGroup?>(null) }
-    val visibleGroups = groups.filter { it.privateAccountId == null }
-        .sortedWith(compareByDescending<LocalGroup> { it.pinned }.thenBy { it.name })
+    // v0.1.6: TAB GRUP DIRAPIHKAN ala Muse Multi (screenshot
+    // 19472_87_jkda.jpg) — pil filter Chat pribadi/Grup/Semua +
+    // jumlah di atas daftar. Default "Grup" = perilaku lama.
+    // TIDAK ada tombol "+" (perintah Bos: jangan tiru tombol
+    // "+ Bertiga"/"+ Buat Grup"/FAB — buat grup tetap lewat
+    // long-press kartu -> Tambah).
+    var filter by remember { mutableStateOf("grup") } // pribadi | grup | semua
+    val pribadiCount = groups.count { it.privateAccountId != null }
+    val grupCount = groups.count { it.privateAccountId == null }
+    val visibleGroups = groups.filter {
+        when (filter) {
+            "pribadi" -> it.privateAccountId != null
+            "semua" -> true
+            else -> it.privateAccountId == null
+        }
+    }.sortedWith(compareByDescending<LocalGroup> { it.pinned }.thenBy { it.name })
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         SectionHead(
             title = { SerifTitle("Grup & ", "broadcast") },
         )
-        Row {
-            NfdButton(text = "+ Buat grup", onClick = { showCreate = true })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
+            GroupFilterPill(label = "Grup", count = grupCount, on = filter == "grup", onClick = { filter = "grup" })
+            GroupFilterPill(label = "Semua", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
         }
         if (visibleGroups.isEmpty()) {
             Text(
-                text = "Belum ada grup. Buat grup baru dari akun-akunmu.",
+                text = when (filter) {
+                    "pribadi" -> "Belum ada chat pribadi."
+                    "semua" -> "Belum ada grup atau chat pribadi."
+                    else -> "Belum ada grup."
+                },
                 fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
                 modifier = Modifier.padding(4.dp),
             )
@@ -1135,27 +1156,17 @@ private fun GrupPage(
         visibleGroups.forEach { group ->
             GroupCard(
                 group = group,
-                // v0.1.1: urut kronologis dulu (epochMs) baru ambil 8
-                // terakhir — pratinjau harus pesan terbaru, bukan acak.
-                messages = groupMessages.filter { it.groupId == group.id }
-                    .sortedBy { it.epochMs }.takeLast(8),
-                agents = agents,
+                // v0.1.1: urut kronologis dulu (epochMs) baru ambil
+                // pesan terakhir — pratinjau harus pesan terbaru.
+                lastMessage = groupMessages.filter { it.groupId == group.id }
+                    .maxByOrNull { it.epochMs },
                 accounts = accounts,
                 relayRunning = relayRunningGroupId == group.id,
-                relayStatusText = relayStatusText,
                 autoRunning = autoRunningGroupId == group.id,
-                onSendGroupMessage = onSendGroupMessage,
-                onRunQa = onRunQa,
-                onSetQaMode = onSetQaMode,
                 onOpenGroupChat = onOpenGroupChat,
                 onLongPress = { menuGroup = group },
                 onChangeGroupPhoto = onChangeGroupPhoto,
                 onTogglePin = { onToggleGroupPin(group) },
-                onSetRelayRounds = { rounds -> onSetRelayRounds(group, rounds) },
-                onSetTransportMode = { mode -> onSetTransportMode(group, mode) },
-                onStartAutoMode = { onStartAutoMode(group) },
-                onStopAutoMode = onStopAutoMode,
-                onStopRelay = onStopRelay,
             )
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
@@ -1213,76 +1224,106 @@ private fun GrupPage(
 @Composable
 private fun GroupCard(
     group: LocalGroup,
-    messages: List<LocalGroupMessage>,
-    agents: List<NfdAgent>,
+    lastMessage: LocalGroupMessage?,
     accounts: List<MuseAccount>,
     relayRunning: Boolean,
-    relayStatusText: String,
-    onSendGroupMessage: (LocalGroup, String) -> Unit,
-    onRunQa: (LocalGroup, String) -> Unit,
-    onSetQaMode: (LocalGroup, Boolean) -> Unit,
+    autoRunning: Boolean = false,
     onOpenGroupChat: (LocalGroup, String?) -> Unit,
     onLongPress: () -> Unit = {},
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onTogglePin: () -> Unit = {},
-    onSetRelayRounds: (Int) -> Unit = {},
-    onSetTransportMode: (String) -> Unit = {},
-    onStartAutoMode: () -> Unit = {},
-    onStopAutoMode: () -> Unit = {},
-    autoRunning: Boolean = false,
-    onStopRelay: () -> Unit,
 ) {
+    // v0.1.6: KARTU GRUP DIRAPIHKAN ala Muse Multi (screenshot
+    // 19472_87_jkda.jpg + GroupsPage.kt GroupCard) — kartu ringkas:
+    // avatar (foto grup / tumpukan avatar anggota) | nama + pin,
+    // "N anggota • HH:mm", pratinjau 1 baris, chip status | pin.
+    // Kontrol (Tanya Jawab, Jalur kirim, Putaran relay, Mode
+    // Otomatis, broadcast, topik QA) PINDAH ke layar chat grup
+    // (NfdGroupChat), seperti GroupChatView Muse Multi — kartu
+    // daftar tidak lagi mengembang. Tampilan tetap Kaca Elegan
+    // (GlassCard, warna NFD); yang disamakan kerapian + susunan.
     val p = NfdColors
-    var bcText by remember(group.id) { mutableStateOf("") }
-    var qaText by remember(group.id) { mutableStateOf("") }
+    val context = LocalContext.current
     val memberCount = group.memberIds.size
+    val members = remember(group.memberIds, accounts) {
+        accounts.filter { it.id in group.memberIds }
+    }
+    val groupPhotoRevision = ProfilePhotoStore.revision
+    val groupPhotoUri = remember(groupPhotoRevision, group.id) {
+        ProfilePhotoStore.get(context, "grup-${group.id}")
+    }
     // v0.1.1: pesan terakhir + jamnya (pratinjau ala daftar grup
     // Muse Multi: "N anggota • HH:mm" + "Nama: isi").
-    val lastMsg = messages.lastOrNull()
-    val lastTime = remember(lastMsg?.epochMs) {
-        if (lastMsg == null || lastMsg.epochMs <= 0L) "" else
-            SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(lastMsg.epochMs))
+    val lastTime = remember(lastMessage?.epochMs) {
+        if (lastMessage == null || lastMessage.epochMs <= 0L) "" else
+            SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(lastMessage.epochMs))
     }
 
     GlassCard(
-        // v0.1.1: ketuk kartu = buka chat di posisi pesan terakhir.
+        // Ketuk kartu = buka chat di posisi pesan terakhir.
         modifier = Modifier.combinedClickable(
-            onClick = { onOpenGroupChat(group, lastMsg?.id) },
+            onClick = { onOpenGroupChat(group, lastMessage?.id) },
             onLongClick = onLongPress,
         ),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(20.dp),
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // PP grup (ketuk = ganti foto grup, seperti Muse Multi).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Foto grup (ketuk = ganti foto grup, seperti Muse Multi);
+            // belum ada foto = tumpukan avatar anggota.
+            if (groupPhotoUri != null) {
                 AccountAvatar(
                     account = null,
                     label = group.name,
-                    size = 40.dp,
+                    size = 48.dp,
                     ringColor = p.gold2,
                     photoKey = "grup-${group.id}",
                     onClick = { onChangeGroupPhoto(group) },
                     showRing = false,
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
+            } else {
+                Box(modifier = Modifier.clickable { onChangeGroupPhoto(group) }) {
+                    MemberAvatarStack(members = members)
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (group.pinned) {
+                        Icon(
+                            imageVector = Icons.Rounded.PushPin,
+                            contentDescription = "Disematkan",
+                            tint = p.gold,
+                            modifier = Modifier
+                                .size(14.dp)
+                                .padding(end = 2.dp),
+                        )
+                    }
                     Text(
                         text = group.name,
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 19.sp, color = p.ink,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    // v0.1.1: "N anggota • HH:mm" ala daftar grup Muse Multi.
-                    Text(
-                        text = if (lastTime.isNotEmpty()) "$memberCount anggota • $lastTime"
-                        else "$memberCount anggota",
-                        fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft,
+                        fontSize = 16.sp, color = p.ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
+                Text(
+                    text = if (lastTime.isNotEmpty()) "$memberCount anggota • $lastTime"
+                    else "$memberCount anggota",
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = lastMessage?.let { "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" }
+                        ?: "Belum ada pesan",
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
@@ -1291,180 +1332,129 @@ private fun GroupCard(
                         .padding(horizontal = 11.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        // v0.1.1: chip status ala daftar grup Muse Multi.
+                        // Chip status ala daftar grup Muse Multi.
                         text = when {
                             relayRunning -> "Rotasi jalan"
                             autoRunning -> "Otomatis jalan"
+                            group.transportMode == "bridge" -> "Bridge aktif"
                             group.transportMode == "realtime" -> "SKY aktif"
+                            group.qaMode -> "Tanya Jawab"
                             group.relayEnabled -> "Rotasi siap"
-                            else -> "Aktif"
+                            else -> "Grup lokal"
                         },
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp, color = p.ok,
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                // Sematkan grup (seperti Muse Multi — grup tersemat naik ke atas).
-                IconButton(
-                    onClick = onTogglePin,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PushPin,
-                        contentDescription = if (group.pinned) "Lepas sematan" else "Sematkan grup",
-                        tint = if (group.pinned) p.gold else p.inkSoft,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            // v0.1.1: pratinjau pesan terakhir ala daftar grup Muse
-            // Multi — "Nama: isi" (ketuk = buka chat di pesan itu).
-            lastMsg?.let { last ->
+            // Sematkan grup (seperti Muse Multi — grup tersemat naik ke atas).
+            IconButton(
+                onClick = onTogglePin,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PushPin,
+                    contentDescription = if (group.pinned) "Lepas sematan" else "Sematkan grup",
+                    tint = if (group.pinned) p.gold else p.inkSoft,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Tumpukan avatar anggota ala Muse Multi: maks 5 avatar tumpang
+ *  tindih + "+N" bila lebih. */
+@Composable
+private fun MemberAvatarStack(members: List<MuseAccount>) {
+    val p = NfdColors
+    val size = 32.dp
+    val step = 22.dp // jarak antar pusat avatar (tumpang tindih 10dp)
+    val shown = members.take(5)
+    val extra = members.size - shown.size
+    Box(
+        modifier = Modifier
+            .width(size + (shown.size - 1).coerceAtLeast(0) * step + if (extra > 0) step else 0.dp)
+            .height(size),
+    ) {
+        shown.forEachIndexed { i, member ->
+            AccountAvatar(
+                account = member,
+                label = member.label,
+                size = size,
+                ringColor = p.gold2,
+                showRing = false,
+                modifier = Modifier.offset(x = step * i),
+            )
+        }
+        if (extra > 0) {
+            Box(
+                modifier = Modifier
+                    .offset(x = step * shown.size)
+                    .size(size)
+                    .clip(CircleShape)
+                    .background(p.glassStrong)
+                    .border(1.dp, p.edge, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    text = "${last.senderLabel}: ${BridgeQuote.displayText(last.text)}",
-                    fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenGroupChat(group, last.id) }
-                        .padding(vertical = 2.dp),
-                )
-                Spacer(modifier = Modifier.height(9.dp))
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Mode Tanya Jawab", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-                Switch(
-                    checked = group.qaMode,
-                    onCheckedChange = { onSetQaMode(group, it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = p.sage,
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = p.track,
-                        uncheckedBorderColor = p.edgeSoft,
-                    ),
+                    text = "+$extra",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp, color = p.ink,
                 )
             }
-            Spacer(modifier = Modifier.height(9.dp))
-            // Jalur kirim (realtime SKY wajib jalan — setTransportMode
-            // merutekan sendGroupMessage ke Bridge/Realtime/WebView).
-            Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
-                    NfdChip(
-                        text = label,
-                        on = group.transportMode == mode,
-                        onClick = { onSetTransportMode(mode) },
+        }
+    }
+}
+
+/** Pil filter daftar grup ala Muse Multi (label + jumlah). */
+@Composable
+private fun GroupFilterPill(
+    label: String,
+    count: Int,
+    on: Boolean,
+    onClick: () -> Unit,
+) {
+    val p = NfdColors
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .then(
+                if (on) Modifier.background(p.btn)
+                else Modifier
+                    .background(p.glassSoft, RoundedCornerShape(999.dp))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = label,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp, color = if (on) p.btnInk else p.ink,
+                maxLines = 1, softWrap = false,
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        if (on) p.btnInk.copy(alpha = 0.25f) else p.glassStrong,
+                        RoundedCornerShape(999.dp),
                     )
-                }
-            }
-            Spacer(modifier = Modifier.height(9.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("Putaran relay", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    NfdChip(text = "−", on = false, onClick = {
-                        onSetRelayRounds((group.relayRounds - 1).coerceIn(1, 10))
-                    })
-                    Text(
-                        text = "${group.relayRounds}×",
-                        fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink,
-                        modifier = Modifier.width(36.dp),
-                        textAlign = TextAlign.Center,
-                    )
-                    NfdChip(text = "+", on = false, onClick = {
-                        onSetRelayRounds((group.relayRounds + 1).coerceIn(1, 10))
-                    })
-                }
-            }
-            Spacer(modifier = Modifier.height(9.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Mode Otomatis", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-                NfdButton(
-                    text = if (autoRunning) "Berhenti Otomatis" else "Jalankan Otomatis",
-                    onClick = { if (autoRunning) onStopAutoMode() else onStartAutoMode() },
+                Text(
+                    text = "$count",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp, color = if (on) p.btnInk else p.inkSoft,
                 )
             }
-            if (relayRunning) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = relayStatusText.ifBlank { "Rotasi berjalan…" },
-                        fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
-                        modifier = Modifier.weight(1f),
-                    )
-                    NfdButton(text = "Berhenti", onClick = onStopRelay)
-                }
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                messages.forEach { msg ->
-                    val me = msg.senderId == "user"
-                    val sys = msg.senderId == "system"
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        MessageBubble(
-                            from = if (sys) null else msg.senderLabel,
-                            text = msg.text,
-                            me = me,
-                            sys = sys,
-                            fromColor = agents.firstOrNull {
-                                accounts.any { a -> a.label == msg.senderLabel && a.label == it.accountLabel }
-                            }?.let { hexColor(it.colorHex) },
-                            replyToLabel = msg.replyToLabel,
-                            replyToText = msg.replyToText,
-                            onQuoteClick = {
-                                findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText)
-                                    ?.let { onOpenGroupChat(group, it) }
-                            },
-                            modifier = Modifier
-                                .align(if (me) Alignment.CenterEnd else Alignment.CenterStart)
-                                .clickable { onOpenGroupChat(group, msg.id) },
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NfdField(
-                    value = bcText,
-                    onValueChange = { bcText = it },
-                    placeholder = "Broadcast ke ${group.name}…",
-                    modifier = Modifier.weight(1f),
-                )
-                NfdButton(text = "Kirim", solid = true, onClick = {
-                    if (bcText.isBlank()) return@NfdButton
-                    onSendGroupMessage(group, bcText)
-                    bcText = ""
-                })
-            }
-            Spacer(modifier = Modifier.height(9.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NfdField(
-                    value = qaText,
-                    onValueChange = { qaText = it },
-                    placeholder = "Topik Mode Tanya Jawab…",
-                    modifier = Modifier.weight(1f),
-                )
-                NfdButton(text = "Jalankan Tanya Jawab", onClick = {
-                    onRunQa(group, qaText.ifBlank { "topik grup" })
-                    qaText = ""
-                })
-            }
-            Spacer(modifier = Modifier.height(9.dp))
-            NfdButton(text = "Buka chat", onClick = { onOpenGroupChat(group, lastMsg?.id) })
         }
     }
 }
