@@ -430,6 +430,27 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .background(p.bgEnd.copy(alpha = lab.scrimAlpha)),
         )
+        // v0.1.6: BACKGROUND JADI KACA (frosted glass, perintah Bos)
+        // — selubung kaca milky translusen di atas scrim: permukaan
+        // kaca buram di atas wallpaper, seperti kartu kaca. Blur
+        // NYATA-nya sudah ada: wallpaper di-blur window
+        // (blurBehindRadius di MainActivity) + lapis Salt di-blur
+        // blurDp; selubung ini yang memberi kesan kaca buram.
+        // Wallpaper tetap tembus samar di balik kaca, teks tetap
+        // terbaca karena scrim gelap di bawah selubung ini.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.08f),
+                            Color.White.copy(alpha = 0.03f),
+                            Color.White.copy(alpha = 0.06f),
+                        ),
+                    ),
+                ),
+        )
     }
 }
 
