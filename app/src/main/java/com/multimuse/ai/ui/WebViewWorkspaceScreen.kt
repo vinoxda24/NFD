@@ -4,9 +4,6 @@ import android.content.Context
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -109,30 +106,44 @@ fun WebViewWorkspaceScreen(
     val latestOnSyncUsage by rememberUpdatedState(onSyncUsage)
     val latestOnWebAction by rememberUpdatedState(onWebAction)
 
-    // v1.9.204: IME stabil — perbaikan chat lompat-lompat di video Bos
-    // (akun skyzthz, v1.9.203). Penyebab: imePadding() v1.9.203 mengikuti
-    // inset keyboard yang BERANIMASI — nilainya berubah tiap frame saat
-    // keyboard meluncur, jadi tinggi Box WebView berubah berkali-kali,
-    // halaman muse.ai reflow + scroll-anchor dihitung ulang tiap kali:
-    // chat meloncat dan pesan tampak berulang. Di sini tinggi keyboard
-    // hanya di-commit SETELAH stabil: LaunchedEffect restart tiap ada
-    // perubahan inset, jadi delay 120ms hanya selesai saat inset tenang
-    // (keyboard sudah buka/tutup penuh), lalu satu transisi halus 220ms
-    // (animateDpAsState) yang mengecilkan Box SEKALI — WebView resize
-    // sekali, scroll web stabil, kolom ketik tetap naik di atas keyboard.
+    // v1.9.205: WebView JANGAN di-resize saat keyboard buka/tutup —
+    // v1.9.204 masih lompat di video Bos (akun NFD, 11 detik, 11:29).
+    // Frame video: keyboard buka chat geser ke atas (pesan atas kepotong),
+    // keyboard tutup chat balik ke posisi semula. Akar masalah v1.9.204:
+    // klaim "resize SEKALI" itu salah — animateDpAsState menginterpolasi
+    // ~13 tinggi perantara selama 220ms, tiap frame = satu resize viewport
+    // buat halaman muse.ai (reflow + scroll-anchor dihitung ulang tiap
+    // kali), ditambah 120ms jeda saat keyboard sudah meluncur menutup
+    // composer sementara WebView masih setinggi penuh, jadi halaman sempat
+    // focus-scroll sendiri lalu dilawan resize Compose. Di sini ukuran
+    // layout WebView TIDAK PERNAH berubah (weight 1f, tanpa padding bawah):
+    // inset keyboard LANGSUNG dipakai sebagai webView.translationY di blok
+    // update AndroidView di bawah — murni geser visual, viewport halaman
+    // tetap, jadi tidak ada reflow/scroll-anchor sama sekali. Holder
+    // AndroidView (clipChildren default) memotong WebView yang terangkat
+    // ke batas Box, jadi tidak menimpa header; sentuhan ikut translationY,
+    // jadi tap tetap tepat. Sebagai pengaman, posisi scroll dokumen
+    // (webView.scrollY) disimpan saat keyboard mulai buka dan dikembalikan
+    // sekali setelah keyboard penuh buka/tutup, melawan focus-scroll
+    // Chromium bila itu masih terjadi.
     val density = LocalDensity.current
     val imeBottomPx = WindowInsets.ime.getBottom(density)
-    var settledImeBottomPx by remember { mutableIntStateOf(0) }
-    LaunchedEffect(imeBottomPx) {
-        delay(120)
-        settledImeBottomPx = imeBottomPx
+    val imeIsOpen = imeBottomPx > 0
+    var savedScrollY by remember { mutableIntStateOf(0) }
+    var imeWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(imeIsOpen) {
+        val webView = currentWebView
+        if (imeIsOpen && !imeWasOpen) {
+            savedScrollY = webView?.scrollY ?: 0
+            imeWasOpen = true
+            delay(350)
+            webView?.let { it.scrollTo(it.scrollX, savedScrollY) }
+        } else if (!imeIsOpen && imeWasOpen) {
+            imeWasOpen = false
+            delay(150)
+            webView?.let { it.scrollTo(it.scrollX, savedScrollY) }
+        }
     }
-    val settledImeBottomDp = with(density) { settledImeBottomPx.toDp() }
-    val animatedImeBottomDp by animateDpAsState(
-        targetValue = settledImeBottomDp,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "imeBottom"
-    )
 
     BackHandler {
         val webView = currentWebView
@@ -394,18 +405,19 @@ fun WebViewWorkspaceScreen(
         }
 
         // WebView muse.ai mengisi sisa layar (chat + composer dari web).
-        // v1.9.203 pakai imePadding() di Box ini — kolom ketik naik, tapi
-        // chat lompat-lompat (video Bos, akun skyzthz). v1.9.204 ganti ke
-        // padding bawah dari IME yang sudah stabil + satu animasi halus
-        // (lihat blok v1.9.204 di atas): tinggi WebView berubah SEKALI
-        // per buka/tutup keyboard, bukan tiap frame animasi keyboard.
-        // Header di atas tidak ikut terpengaruh; AndroidView di dalam
-        // tidak dibuat ulang saat padding berubah (key hanya akun+epoch).
+        // v1.9.203 pakai imePadding() — kolom naik tapi chat lompat.
+        // v1.9.204 pakai padding dari IME stabil + animasi 220ms — MASIH
+        // lompat (video Bos, akun NFD): animasi itu sendiri menghasilkan
+        // banyak tinggi perantara = banyak resize. v1.9.205: Box ini
+        // tingginya TETAP (weight 1f, tanpa padding bawah); yang bergerak
+        // hanya translationY WebView-nya (lihat update AndroidView di
+        // bawah). Header di atas tidak ikut terpengaruh; AndroidView di
+        // dalam tidak dibuat ulang saat keyboard bergerak (key hanya
+        // akun+epoch).
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(bottom = animatedImeBottomDp)
         ) {
             key(activeAccount.id, renderEpoch) {
                 AndroidView(
@@ -422,6 +434,11 @@ fun WebViewWorkspaceScreen(
                     },
                     update = { webView ->
                         currentWebView = webView
+                        // v1.9.205: geser visual saja, bukan resize. Nilai
+                        // inset LANGSUNG (tanpa delay/animasi) — tiap frame
+                        // animasi keyboard hanya mengubah translationY,
+                        // ukuran layout + viewport halaman tidak tersentuh.
+                        webView.translationY = -imeBottomPx.toFloat()
                         webView.resumeTimers()
                         webView.onResume()
                     },
