@@ -540,9 +540,6 @@ private fun AgenPage(
                     NfdButton(
                         text = if (editTarget != null) "Simpan perubahan" else "Tambah agen",
                         solid = true,
-                        // v0.1.1: "Simpan perubahan" ngikut warna dinamis
-                        // sistem (Material You); "Tambah agen" tetap emas.
-                        dynamic = editTarget != null,
                         onClick = {
                             if (name.isBlank() || role.isBlank()) return@NfdButton
                             val target = editTarget

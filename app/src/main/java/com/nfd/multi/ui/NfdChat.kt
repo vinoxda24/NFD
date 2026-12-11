@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import java.util.Calendar
+import android.os.Build
 import com.nfd.multi.BridgeQuote
 import com.nfd.multi.TeamStore
 import kotlinx.coroutines.delay
@@ -1411,6 +1412,39 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                     modifier = Modifier.padding(top = 6.dp),
                 )
+                // Tema Warna Dinamis ala Salt: saklar, default menyala
+                // di Android 12+; mati = aksen kembali ke emas tema.
+                // Di bawah 12 saklar nonaktif + keterangan seperti Salt.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Tema Warna Dinamis",
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp, color = p.ink,
+                        )
+                        Text(
+                            text = "Hanya mendukung sistem Android versi 12 atau lebih baru",
+                            fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                        )
+                    }
+                    Switch(
+                        checked = lab.dynamicTheme,
+                        onCheckedChange = { GlassLabState.update(context, lab.copy(dynamicTheme = it)) },
+                        enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = p.sage,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = p.track,
+                            uncheckedBorderColor = p.edgeSoft,
+                        ),
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

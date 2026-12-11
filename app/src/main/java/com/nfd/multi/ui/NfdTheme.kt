@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import android.os.Build
 import com.nfd.multi.R
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -179,6 +182,10 @@ data class GlassLab(
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
     val glowAlpha: Float = 0.75f, // 0..1 — intensitas glow artwork
     val scrimAlpha: Float = 0.42f, // 0.30..0.85 — ketebalan scrim gelap
+    /** Tema Warna Dinamis ala Salt: aksen ngikut warna sistem
+     *  (Material You, Android 12+). Default menyala di 12+, mati
+     *  di bawahnya. */
+    val dynamicTheme: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
 ) {
     companion object { val Default = GlassLab() }
 }
@@ -192,12 +199,15 @@ object GlassLabStore {
             .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
             .getString(GLASS_LAB_KEY, null) ?: return GlassLab.Default
         val parts = raw.split(",").mapNotNull { it.toFloatOrNull() }
-        if (parts.size != 4) return GlassLab.Default
+        if (parts.size < 4) return GlassLab.Default
         return GlassLab(
             blurDp = parts[0].coerceIn(0f, 40f),
             glassAlpha = parts[1].coerceIn(0.30f, 0.90f),
             glowAlpha = parts[2].coerceIn(0f, 1f),
             scrimAlpha = parts[3].coerceIn(0.30f, 0.85f),
+            // Simpanan lama (4 nilai) = default ikut perangkat.
+            dynamicTheme = if (parts.size >= 5) parts[4] > 0.5f
+            else Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
         )
     }
 
@@ -205,7 +215,7 @@ object GlassLabStore {
         context.applicationContext
             .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
-            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha}")
+            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f}")
             .apply()
     }
 }
@@ -253,7 +263,21 @@ fun NfdTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { GlassLabState.load(context) }
     val dark = isSystemInDarkTheme()
-    val palette = if (dark) NfdThemes.current.dark else NfdThemes.current.light
+    val basePalette = if (dark) NfdThemes.current.dark else NfdThemes.current.light
+    // Tema Warna Dinamis ala Salt: bila saklar menyala (default di
+    // Android 12+), aksen emas diganti warna dinamis sistem
+    // (Material You); mati = emas Kaca Elegan. Di bawah S, saklar
+    // nonaktif dan aksen selalu emas.
+    val lab = GlassLabState.current
+    val palette = if (lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val dyn = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        basePalette.copy(
+            btn = dyn.primary,
+            btnInk = dyn.onPrimary,
+            gold = dyn.primary,
+            gold2 = dyn.primary,
+        )
+    } else basePalette
     val hazeState = remember { HazeState() }
     val scheme = if (dark) {
         darkColorScheme(
