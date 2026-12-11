@@ -328,11 +328,10 @@ fun AktivitasPage(
     ) {
         // Kartu statistik TETAP ADA di halaman Aktivitas (koreksi Bos):
         // 4 kartu di atas, lalu grafik 7 hari, lalu umpan kejadian.
+        // v0.1.6: judul "Aktivitas tujuh hari" + subtitle-nya DIHAPUS
+        // (perintah Bos, screenshot 19476_90_fd58.jpg) — grafik 7
+        // hari di bawahnya TETAP ada.
         StatsRow(accounts = accounts, agents = agents, groupMessages = groupMessages)
-        SectionHead(
-            title = { SerifTitle("Aktivitas ", "tujuh hari") },
-            subtitle = "Arus pesan dan kejadian penting dari semua akun dan agen.",
-        )
         // Grafik (file: .chart-card).
         GlassCard(shape = RoundedCornerShape(26.dp)) {
             Row(
