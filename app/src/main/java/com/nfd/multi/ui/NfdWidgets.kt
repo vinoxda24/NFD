@@ -3,6 +3,7 @@ package com.nfd.multi.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +17,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -31,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.Build
 
 // ---- Komponen kecil persis file desain Baru 6 ----
 
@@ -42,13 +47,24 @@ fun NfdButton(
     modifier: Modifier = Modifier,
     solid: Boolean = false,
     enabled: Boolean = true,
+    /** v0.1.1: true = latar ikut warna dinamis sistem (Material You,
+     *  Android 12+); tidak tersedia = fallback emas tema. */
+    dynamic: Boolean = false,
 ) {
     val p = NfdColors
+    // Warna dinamis Material You: primary dari wallpaper/sistem.
+    val context = LocalContext.current
+    val dark = isSystemInDarkTheme()
+    val dynScheme = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else null
+    val solidBg = dynScheme?.primary ?: p.btn
+    val solidInk = dynScheme?.onPrimary ?: p.btnInk
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (solid) Modifier.background(p.btn)
+                if (solid) Modifier.background(solidBg)
                 else Modifier
                     .background(p.glassStrong, RoundedCornerShape(999.dp))
                     .border(1.dp, p.edge, RoundedCornerShape(999.dp))
@@ -62,7 +78,7 @@ fun NfdButton(
             fontFamily = NeueEinstellung,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
-            color = if (solid) p.btnInk else p.ink,
+            color = if (solid) solidInk else p.ink,
             // v0.1.1: teks pil tidak boleh wrap/potong ("Sinkron kuota").
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
         )
