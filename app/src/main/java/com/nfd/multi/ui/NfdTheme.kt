@@ -207,6 +207,15 @@ data class GlassLab(
     val dynamicTheme: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
 ) {
     companion object { val Default = GlassLab() }
+
+    /** v0.1.9: LANTAI blur kaca — jangan pernah 0. Bukti video Bos:
+     *  slider "Besar blur" digeser ke 0 → blurRadius Haze 0 → tidak
+     *  ada blur sama sekali dan kaca hilang total (panel jadi lembar
+     *  datar, isi di belakang tampil tajam). Lantai 4 dp menjaga kaca
+     *  tetap kaca di nilai slider berapa pun. Berlaku juga untuk blur
+     *  latar di belakang dock. */
+    val blurDpEfektif: Float get() = maxOf(blurDp, 4f)
+    val bottomBlurDpEfektif: Float get() = maxOf(bottomBlurDp, 4f)
 }
 
 private const val GLASS_LAB_PREFS = "nfd_prefs"
@@ -553,7 +562,7 @@ fun GlassCard(
         Modifier
             .clip(shape)
             .hazeChild(state = hazeState) {
-                blurRadius = lab.blurDp.dp
+                blurRadius = lab.blurDpEfektif.dp
                 backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                 noiseFactor = 0f
             }

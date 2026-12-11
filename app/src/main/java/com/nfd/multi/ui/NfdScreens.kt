@@ -299,7 +299,7 @@ private fun TopBar(
                         Modifier
                             .clip(CircleShape)
                             .hazeChild(state = hazeState) {
-                                blurRadius = lab.blurDp.dp
+                                blurRadius = lab.blurDpEfektif.dp
                                 backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                                 noiseFactor = 0f
                             }
@@ -415,7 +415,7 @@ private fun Dock(
                                 // (bottomBlurDp) — bukan "Besar blur".
                                 // Digeser langsung kelihatan: isi di
                                 // balik dock makin buram/tajam.
-                                blurRadius = lab.bottomBlurDp.dp
+                                blurRadius = lab.bottomBlurDpEfektif.dp
                                 backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                                 noiseFactor = 0f
                             }
@@ -456,7 +456,7 @@ private fun Dock(
                                         Modifier
                                             .clip(RoundedCornerShape(999.dp))
                                             .hazeChild(state = hazeState) {
-                                                blurRadius = lab.blurDp.dp
+                                                blurRadius = lab.blurDpEfektif.dp
                                                 backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                                                 noiseFactor = 0f
                                             }

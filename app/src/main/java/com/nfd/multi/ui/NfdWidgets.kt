@@ -63,7 +63,7 @@ fun NfdButton(
         Modifier
             .clip(RoundedCornerShape(999.dp))
             .hazeChild(state = hazeState) {
-                blurRadius = lab.blurDp.dp
+                blurRadius = lab.blurDpEfektif.dp
                 backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                 noiseFactor = 0f
             }
@@ -117,7 +117,7 @@ fun NfdChip(
                 // blur tidak pernah mengubah pil apa pun.
                 else if (hazeState != null) Modifier
                     .hazeChild(state = hazeState) {
-                        blurRadius = lab.blurDp.dp
+                        blurRadius = lab.blurDpEfektif.dp
                         backgroundColor = p.glassSoft
                         noiseFactor = 0f
                     }
@@ -164,7 +164,7 @@ fun NfdField(
             .clip(RoundedCornerShape(999.dp))
             .then(
                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                    blurRadius = lab.blurDp.dp
+                    blurRadius = lab.blurDpEfektif.dp
                     backgroundColor = p.field
                     noiseFactor = 0f
                 } else Modifier.background(p.field, RoundedCornerShape(999.dp))
@@ -312,7 +312,7 @@ fun SectionHead(
                         .then(
                             if (hazeState != null) {
                                 Modifier.hazeChild(state = hazeState) {
-                                    blurRadius = lab.blurDp.dp
+                                    blurRadius = lab.blurDpEfektif.dp
                                     backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                                     noiseFactor = 0f
                                 }

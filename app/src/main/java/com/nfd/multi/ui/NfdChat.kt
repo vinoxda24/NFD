@@ -851,7 +851,7 @@ fun NfdGroupChat(
                             .clip(RoundedCornerShape(999.dp))
                             .then(
                                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                                    blurRadius = lab.blurDp.dp
+                                    blurRadius = lab.blurDpEfektif.dp
                                     backgroundColor = p.glassSoft
                                     noiseFactor = 0f
                                 } else Modifier.background(p.glassSoft, RoundedCornerShape(999.dp))
@@ -1018,7 +1018,7 @@ fun NfdGroupChat(
                     .clip(RoundedCornerShape(12.dp))
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                            blurRadius = lab.blurDp.dp
+                            blurRadius = lab.blurDpEfektif.dp
                             backgroundColor = p.glassSoft
                             noiseFactor = 0f
                         } else Modifier.background(p.glassSoft)
@@ -1235,7 +1235,7 @@ fun NfdGroupChat(
                     .clip(RoundedCornerShape(12.dp))
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                            blurRadius = lab.blurDp.dp
+                            blurRadius = lab.blurDpEfektif.dp
                             backgroundColor = p.glassSoft
                             noiseFactor = 0f
                         } else Modifier.background(p.glassSoft)
@@ -1336,7 +1336,7 @@ fun NfdGroupChat(
                             .clip(RoundedCornerShape(999.dp))
                             .then(
                                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                                    blurRadius = lab.blurDp.dp
+                                    blurRadius = lab.blurDpEfektif.dp
                                     backgroundColor = p.glassSoft
                                     noiseFactor = 0f
                                 } else Modifier.background(p.glassSoft, RoundedCornerShape(999.dp))
@@ -1377,7 +1377,7 @@ fun NfdGroupChat(
                     .clip(CircleShape)
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                            blurRadius = lab.blurDp.dp
+                            blurRadius = lab.blurDpEfektif.dp
                             backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                             noiseFactor = 0f
                         } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
