@@ -4,6 +4,9 @@ import android.content.Context
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,10 +14,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -101,6 +108,31 @@ fun WebViewWorkspaceScreen(
     val latestOnSwitchAccount by rememberUpdatedState(onSwitchAccount)
     val latestOnSyncUsage by rememberUpdatedState(onSyncUsage)
     val latestOnWebAction by rememberUpdatedState(onWebAction)
+
+    // v1.9.204: IME stabil — perbaikan chat lompat-lompat di video Bos
+    // (akun skyzthz, v1.9.203). Penyebab: imePadding() v1.9.203 mengikuti
+    // inset keyboard yang BERANIMASI — nilainya berubah tiap frame saat
+    // keyboard meluncur, jadi tinggi Box WebView berubah berkali-kali,
+    // halaman muse.ai reflow + scroll-anchor dihitung ulang tiap kali:
+    // chat meloncat dan pesan tampak berulang. Di sini tinggi keyboard
+    // hanya di-commit SETELAH stabil: LaunchedEffect restart tiap ada
+    // perubahan inset, jadi delay 120ms hanya selesai saat inset tenang
+    // (keyboard sudah buka/tutup penuh), lalu satu transisi halus 220ms
+    // (animateDpAsState) yang mengecilkan Box SEKALI — WebView resize
+    // sekali, scroll web stabil, kolom ketik tetap naik di atas keyboard.
+    val density = LocalDensity.current
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+    var settledImeBottomPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(imeBottomPx) {
+        delay(120)
+        settledImeBottomPx = imeBottomPx
+    }
+    val settledImeBottomDp = with(density) { settledImeBottomPx.toDp() }
+    val animatedImeBottomDp by animateDpAsState(
+        targetValue = settledImeBottomDp,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "imeBottom"
+    )
 
     BackHandler {
         val webView = currentWebView
@@ -362,23 +394,18 @@ fun WebViewWorkspaceScreen(
         }
 
         // WebView muse.ai mengisi sisa layar (chat + composer dari web).
-        // v1.9.203: imePadding() di Box WebView — perbaikan bug keyboard
-        // dari video Bos. MainActivity pakai edge-to-edge
-        // (decorFitsSystemWindows=false), jadi adjustResize di Manifest
-        // diabaikan sistem dan keyboard menumpuk di atas window tanpa
-        // mengecilkan WebView: composer web "Kirim pesan" (fixed di bawah
-        // viewport web) tertutup keyboard dan ketikan tidak kelihatan.
-        // imePadding mengecilkan tinggi Box sebesar tinggi keyboard saat
-        // keyboard muncul, jadi viewport web mengecil dan composer web
-        // naik tepat di atas keyboard; saat keyboard tutup, padding 0 dan
-        // tampilan kembali seperti semula. Header di atas tidak ikut
-        // terpengaruh. Pola sama seperti composer grup/pribadi yang sudah
-        // pakai imePadding (GroupsPage v1.9.165/166).
+        // v1.9.203 pakai imePadding() di Box ini — kolom ketik naik, tapi
+        // chat lompat-lompat (video Bos, akun skyzthz). v1.9.204 ganti ke
+        // padding bawah dari IME yang sudah stabil + satu animasi halus
+        // (lihat blok v1.9.204 di atas): tinggi WebView berubah SEKALI
+        // per buka/tutup keyboard, bukan tiap frame animasi keyboard.
+        // Header di atas tidak ikut terpengaruh; AndroidView di dalam
+        // tidak dibuat ulang saat padding berubah (key hanya akun+epoch).
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .imePadding()
+                .padding(bottom = animatedImeBottomDp)
         ) {
             key(activeAccount.id, renderEpoch) {
                 AndroidView(
