@@ -36,9 +36,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.os.Build
@@ -240,22 +240,14 @@ val LocalGlassLab = compositionLocalOf<GlassLab> { GlassLab.Default }
 val NfdColors: NfdPalette
     @Composable get() = LocalNfdPalette.current
 
-// ---- Tipografi: SEMUA Neue Einstellung (font Bos, 9 weight) ----
-// v0.1.5 (perintah Bos): batalkan semua-SemiBold v0.1.4 — font
-// kembali persis seperti v0.1.2 (commit 4a38f75). Judul tebal =
-// Bold/ExtraBold, isi = Regular/Medium, label kecil =
-// Light/Regular. Playfair Display, Jost, dan DM Mono dari desain
-// Baru 6 sudah diganti semua — tidak ada sisa.
+// ---- Tipografi: SEMUA Neue Einstellung SemiBold (font Bos) ----
+// v0.1.5 (perintah final Bos): SEMUA teks di app pakai SemiBold,
+// tanpa kecuali — termasuk kata judul. Caranya: FontFamily hanya
+// berisi file SemiBold, jadi weight apa pun yang diminta dirender
+// sebagai SemiBold. Playfair Display, Jost, dan DM Mono dari
+// desain Baru 6 sudah diganti semua — tidak ada sisa.
 val NeueEinstellung = FontFamily(
-    Font(R.font.neue_einstellung_thin, FontWeight.Thin),
-    Font(R.font.neue_einstellung_extralight, FontWeight.ExtraLight),
-    Font(R.font.neue_einstellung_light, FontWeight.Light),
-    Font(R.font.neue_einstellung_regular, FontWeight.Normal),
-    Font(R.font.neue_einstellung_medium, FontWeight.Medium),
-    Font(R.font.neue_einstellung_semibold, FontWeight.SemiBold),
-    Font(R.font.neue_einstellung_bold, FontWeight.Bold),
-    Font(R.font.neue_einstellung_extrabold, FontWeight.ExtraBold),
-    Font(R.font.neue_einstellung_black, FontWeight.Black),
+    Font(R.font.neue_einstellung_semibold),
 )
 
 /** Pembungkus tema aplikasi: palet (terang/gelap ikut sistem) + Haze + Lab Kaca. */
@@ -309,7 +301,34 @@ fun NfdTheme(content: @Composable () -> Unit) {
         LocalHazeState provides hazeState,
         LocalGlassLab provides GlassLabState.current,
     ) {
-        MaterialTheme(colorScheme = scheme) { content() }
+        // v0.1.5: semua teks SemiBold — tipografi default pun pakai
+        // NeueEinstellung (yang kini hanya berisi file SemiBold),
+        // jadi teks WebView/header/dialog tanpa fontFamily eksplisit
+        // ikut SemiBold. (Typography di versi Compose ini tidak punya
+        // parameter defaultFontFamily, jadi tiap style di-copy dengan
+        // fontFamily NeueEinstellung — ukuran default tiap style tetap.)
+        val baseTypography = Typography()
+        val nfdTypography = Typography(
+            displayLarge = baseTypography.displayLarge.copy(fontFamily = NeueEinstellung),
+            displayMedium = baseTypography.displayMedium.copy(fontFamily = NeueEinstellung),
+            displaySmall = baseTypography.displaySmall.copy(fontFamily = NeueEinstellung),
+            headlineLarge = baseTypography.headlineLarge.copy(fontFamily = NeueEinstellung),
+            headlineMedium = baseTypography.headlineMedium.copy(fontFamily = NeueEinstellung),
+            headlineSmall = baseTypography.headlineSmall.copy(fontFamily = NeueEinstellung),
+            titleLarge = baseTypography.titleLarge.copy(fontFamily = NeueEinstellung),
+            titleMedium = baseTypography.titleMedium.copy(fontFamily = NeueEinstellung),
+            titleSmall = baseTypography.titleSmall.copy(fontFamily = NeueEinstellung),
+            bodyLarge = baseTypography.bodyLarge.copy(fontFamily = NeueEinstellung),
+            bodyMedium = baseTypography.bodyMedium.copy(fontFamily = NeueEinstellung),
+            bodySmall = baseTypography.bodySmall.copy(fontFamily = NeueEinstellung),
+            labelLarge = baseTypography.labelLarge.copy(fontFamily = NeueEinstellung),
+            labelMedium = baseTypography.labelMedium.copy(fontFamily = NeueEinstellung),
+            labelSmall = baseTypography.labelSmall.copy(fontFamily = NeueEinstellung),
+        )
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = nfdTypography,
+        ) { content() }
     }
 }
 

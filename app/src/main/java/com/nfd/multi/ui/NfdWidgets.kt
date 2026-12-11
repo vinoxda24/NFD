@@ -22,11 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -95,7 +97,7 @@ fun NfdChip(
         Text(
             text = text,
             fontFamily = NeueEinstellung,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
             color = if (on) p.btnInk else p.ink,
             // v0.1.1: teks chip satu baris, tidak wrap di tengah kata.
@@ -125,7 +127,7 @@ fun NfdField(
             onValueChange = onValueChange,
             singleLine = singleLine,
             textStyle = TextStyle(
-                fontFamily = NeueEinstellung, fontWeight = FontWeight.Normal,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp, color = p.ink,
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -238,11 +240,12 @@ fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
     }
 }
 
-/** Judul halaman: satu font + satu warna (file: h2 em). */
+/** Judul halaman: satu font SemiBold, kata aksen warna aksen (file: h2 em). */
 // v0.1.5 (perintah Bos, koreksi): kata aksen ("pilihanmu", "akun",
-// "agen", "broadcast") yang dulu miring serif warna lavender
-// DIHAPUS — judul jadi satu font dan satu warna yang sama
-// (Neue Einstellung, tidak serif, tidak miring, tidak lavender).
+// "agen", "broadcast") yang dulu miring serif — DIHAPUS miringnya.
+// v0.1.5 (klarifikasi final Bos): WARNANYA TETAP lavender/ungu
+// aksen (p.gold), yang diganti hanya FONT-nya: dari serif miring
+// jadi Neue Einstellung SemiBold seperti teks lainnya.
 // Tetap SATU Text (AnnotatedString) supaya judul tidak pernah
 // terpotong di tengah kata (perbaikan v0.1.1).
 @Composable
@@ -251,7 +254,9 @@ fun SerifTitle(before: String, gold: String, after: String = "") {
     Text(
         text = buildAnnotatedString {
             append(before)
-            append(gold)
+            withStyle(SpanStyle(color = p.gold)) {
+                append(gold)
+            }
             append(after)
         },
         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,

@@ -245,7 +245,7 @@ fun AccountAvatar(
                     text = label.trim().take(2).uppercase(),
                     color = Color.White,
                     fontFamily = NeueEinstellung,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = (size.value * 0.38f).sp
                 )
             }

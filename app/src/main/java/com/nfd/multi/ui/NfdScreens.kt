@@ -302,7 +302,7 @@ private fun TopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "N",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = 17.sp, color = p.ink,
                 )
                 Text(
@@ -325,7 +325,7 @@ private fun TopBar(
                         ) {
                             Text(
                                 text = tab.label,
-                                fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 color = if (on) p.btnInk else p.inkSoft,
                                 maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
@@ -682,7 +682,7 @@ private fun AgentCard(
                     ) {
                         Text(
                             text = agent.name.take(2).uppercase(),
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp, color = Color.White,
                         )
                     }
@@ -1318,7 +1318,7 @@ private fun GroupCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Mode Tanya Jawab", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                Text("Mode Tanya Jawab", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
                 Switch(
                     checked = group.qaMode,
                     onCheckedChange = { onSetQaMode(group, it) },
@@ -1334,7 +1334,7 @@ private fun GroupCard(
             Spacer(modifier = Modifier.height(9.dp))
             // Jalur kirim (realtime SKY wajib jalan — setTransportMode
             // merutekan sendGroupMessage ke Bridge/Realtime/WebView).
-            Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+            Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
@@ -1351,7 +1351,7 @@ private fun GroupCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Putaran relay", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                Text("Putaran relay", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     NfdChip(text = "−", on = false, onClick = {
                         onSetRelayRounds((group.relayRounds - 1).coerceIn(1, 10))
@@ -1373,7 +1373,7 @@ private fun GroupCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Mode Otomatis", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                Text("Mode Otomatis", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
                 NfdButton(
                     text = if (autoRunning) "Berhenti Otomatis" else "Jalankan Otomatis",
                     onClick = { if (autoRunning) onStopAutoMode() else onStartAutoMode() },
