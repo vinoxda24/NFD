@@ -392,6 +392,8 @@ fun NfdGroupChat(
     onBack: () -> Unit,
     onSend: (String) -> Unit,
     onToggleQa: (Boolean) -> Unit,
+    onChangeGroupPhoto: (LocalGroup) -> Unit = {},
+    onChangeSenderPhoto: (String) -> Unit = {},
     onStopRelay: () -> Unit,
 ) {
     val p = NfdColors
@@ -424,6 +426,17 @@ fun NfdGroupChat(
                     modifier = Modifier.size(22.dp),
                 )
             }
+            Spacer(modifier = Modifier.width(12.dp))
+            // PP grup (ketuk = ganti foto grup, seperti Muse Multi v1.9.186).
+            AccountAvatar(
+                account = null,
+                label = group.name,
+                size = 44.dp,
+                ringColor = p.gold2,
+                photoKey = "grup-${group.id}",
+                onClick = { onChangeGroupPhoto(group) },
+                showRing = false,
+            )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -477,17 +490,41 @@ fun NfdGroupChat(
             items(messages, key = { it.id }) { msg ->
                 val me = msg.senderId == "user"
                 val sys = msg.senderId == "system"
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    MessageBubble(
-                        from = if (sys) null else msg.senderLabel,
-                        text = msg.text,
-                        me = me,
-                        sys = sys,
-                        fromColor = agents.firstOrNull {
-                            accounts.any { a -> a.label == msg.senderLabel && a.label == it.accountLabel }
-                        }?.let { hexColor(it.colorHex) },
-                        modifier = Modifier.align(if (me) Alignment.CenterEnd else Alignment.CenterStart),
-                    )
+                val senderColor = agents.firstOrNull {
+                    accounts.any { a -> a.label == msg.senderLabel && a.label == it.accountLabel }
+                }?.let { hexColor(it.colorHex) }
+                if (sys || me) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        MessageBubble(
+                            from = if (sys) null else msg.senderLabel,
+                            text = msg.text,
+                            me = me,
+                            sys = sys,
+                            fromColor = senderColor,
+                            modifier = Modifier.align(if (me) Alignment.CenterEnd else Alignment.CenterStart),
+                        )
+                    }
+                } else {
+                    // PP pengirim (ketuk = ganti foto anggota itu).
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        AccountAvatar(
+                            account = accounts.firstOrNull { it.label == msg.senderLabel },
+                            label = msg.senderLabel,
+                            size = 32.dp,
+                            ringColor = senderColor ?: p.gold2,
+                            onClick = { onChangeSenderPhoto(msg.senderLabel) },
+                            showRing = false,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        MessageBubble(
+                            from = msg.senderLabel,
+                            text = msg.text,
+                            me = false,
+                            sys = false,
+                            fromColor = senderColor,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                 }
             }
         }
@@ -563,6 +600,109 @@ fun AddAccountDialog(
         },
         dismissButton = {
             NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    )
+}
+
+@Composable
+fun GroupMenuDialog(
+    group: LocalGroup,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    val p = NfdColors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.glassStrong,
+        title = {
+            Text(group.name, fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Menu long-press kartu grup: Edit, Hapus, Tambah.
+                listOf("Edit grup" to onEdit, "Hapus grup" to onDelete, "Tambah grup" to onAdd).forEach { (label, action) ->
+                    Text(
+                        text = label,
+                        fontFamily = Jost, fontSize = 16.sp,
+                        color = if (label == "Hapus grup") p.bad else p.ink,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = action)
+                            .padding(vertical = 10.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            NfdButton(text = "Tutup", onClick = onDismiss)
+        },
+    )
+}
+
+@Composable
+fun RenameGroupDialog(
+    group: LocalGroup,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    val p = NfdColors
+    var name by remember { mutableStateOf(group.name) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.glassStrong,
+        title = {
+            Text("Edit grup", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+        },
+        text = {
+            NfdField(value = name, onValueChange = { if (it.length <= 32) name = it }, placeholder = "Nama grup")
+        },
+        confirmButton = {
+            NfdButton(text = "Simpan", solid = true, onClick = {
+                if (name.isBlank()) return@NfdButton
+                onSave(name.trim())
+            })
+        },
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    )
+}
+
+@Composable
+fun AgentMenuDialog(
+    agent: NfdAgent,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    val p = NfdColors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.glassStrong,
+        title = {
+            Text(agent.name, fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Menu long-press kartu agen: Edit, Hapus, Tambah.
+                listOf("Edit agen" to onEdit, "Hapus agen" to onDelete, "Tambah agen" to onAdd).forEach { (label, action) ->
+                    Text(
+                        text = label,
+                        fontFamily = Jost, fontSize = 16.sp,
+                        color = if (label == "Hapus agen") p.bad else p.ink,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = action)
+                            .padding(vertical = 10.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            NfdButton(text = "Tutup", onClick = onDismiss)
         },
     )
 }

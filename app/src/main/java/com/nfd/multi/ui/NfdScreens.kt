@@ -97,7 +97,12 @@ class NfdActions(
     val onRunQa: (LocalGroup, String) -> Unit,
     val onSetQaMode: (LocalGroup, Boolean) -> Unit,
     val onCreateGroup: (String, List<String>) -> Unit,
+    val onUpdateGroup: (LocalGroup, String, List<String>) -> Unit = { _, _, _ -> },
+    val onDeleteGroup: (LocalGroup) -> Unit = {},
     val onOpenGroupChat: (LocalGroup) -> Unit,
+    val onChangeAccountPhoto: (MuseAccount) -> Unit = {},
+    val onChangeGroupPhoto: (LocalGroup) -> Unit = {},
+    val onChangeSenderPhoto: (String) -> Unit = {},
     val onSendAgentMessage: (NfdAgent, String) -> Unit,
     val onRunDiscussion: (String) -> Unit,
     val onClearAgentLog: (NfdAgent) -> Unit,
@@ -148,7 +153,12 @@ fun NfdHome(
                 ) {
                     item {
                         when (selectedTab) {
-                            NfdTab.AGEN -> AgenPage(agents = agents, accounts = accounts, onAgentsChanged = actions.onAgentsChanged)
+                            NfdTab.AGEN -> AgenPage(
+                                agents = agents,
+                                accounts = accounts,
+                                onAgentsChanged = actions.onAgentsChanged,
+                                onChangeAccountPhoto = actions.onChangeAccountPhoto,
+                            )
                             NfdTab.AKUN -> AkunPage(
                                 accounts = accounts,
                                 onOpenAccount = actions.onOpenAccount,
@@ -158,6 +168,7 @@ fun NfdHome(
                                 onRenameAccount = actions.onRenameAccount,
                                 onDeleteAccount = actions.onDeleteAccount,
                                 onResetAccount = actions.onResetAccount,
+                                onChangeAccountPhoto = actions.onChangeAccountPhoto,
                             )
                             NfdTab.GRUP -> GrupPage(
                                 groups = groups,
@@ -170,7 +181,10 @@ fun NfdHome(
                                 onRunQa = actions.onRunQa,
                                 onSetQaMode = actions.onSetQaMode,
                                 onCreateGroup = actions.onCreateGroup,
+                                onUpdateGroup = actions.onUpdateGroup,
+                                onDeleteGroup = actions.onDeleteGroup,
                                 onOpenGroupChat = actions.onOpenGroupChat,
+                                onChangeGroupPhoto = actions.onChangeGroupPhoto,
                                 onStopRelay = actions.onStopRelay,
                             )
                             NfdTab.OBROLAN -> ObrolanPage(
@@ -285,6 +299,7 @@ private fun AgenPage(
     agents: List<NfdAgent>,
     accounts: List<MuseAccount>,
     onAgentsChanged: (List<NfdAgent>) -> Unit,
+    onChangeAccountPhoto: (MuseAccount) -> Unit = {},
 ) {
     val p = NfdColors
     var name by remember { mutableStateOf("") }
@@ -292,6 +307,10 @@ private fun AgenPage(
     var pickedColor by remember { mutableStateOf(AGENT_COLORS[0]) }
     var pickedAccount by remember { mutableStateOf(accounts.firstOrNull()?.label ?: "") }
     var deleteTarget by remember { mutableStateOf<NfdAgent?>(null) }
+    // Menu long-press kartu agen: Edit, Hapus, Tambah (satu-satunya
+    // penempatan menu opsi — bukan tombol titik tiga di header).
+    var menuAgent by remember { mutableStateOf<NfdAgent?>(null) }
+    var editTarget by remember { mutableStateOf<NfdAgent?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionHead(
@@ -304,10 +323,14 @@ private fun AgenPage(
                 row.forEach { agent ->
                     AgentCard(
                         agent = agent,
+                        mappedAccount = accounts.firstOrNull { it.label == agent.accountLabel },
                         onToggle = {
                             onAgentsChanged(agents.map { if (it.id == agent.id) it.copy(on = !it.on) else it })
                         },
-                        onLongPress = { deleteTarget = agent },
+                        onLongPress = { menuAgent = agent },
+                        onAvatarClick = {
+                            accounts.firstOrNull { it.label == agent.accountLabel }?.let { onChangeAccountPhoto(it) }
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -357,18 +380,28 @@ private fun AgenPage(
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NfdButton(
-                        text = "Tambah agen",
+                        text = if (editTarget != null) "Simpan perubahan" else "Tambah agen",
                         solid = true,
                         onClick = {
                             if (name.isBlank() || role.isBlank()) return@NfdButton
-                            val updated = agents + NfdAgent(
-                                id = AgentStore.newId(),
-                                name = name.trim(), role = role.trim(),
-                                accountLabel = pickedAccount,
-                                colorHex = pickedColor, on = true,
-                            )
+                            val target = editTarget
+                            val updated = if (target != null) {
+                                agents.map {
+                                    if (it.id == target.id) it.copy(
+                                        name = name.trim(), role = role.trim(),
+                                        accountLabel = pickedAccount, colorHex = pickedColor,
+                                    ) else it
+                                }
+                            } else {
+                                agents + NfdAgent(
+                                    id = AgentStore.newId(),
+                                    name = name.trim(), role = role.trim(),
+                                    accountLabel = pickedAccount,
+                                    colorHex = pickedColor, on = true,
+                                )
+                            }
                             onAgentsChanged(updated)
-                            name = ""; role = ""
+                            name = ""; role = ""; editTarget = null
                         },
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -396,14 +429,32 @@ private fun AgenPage(
             },
         )
     }
+
+    menuAgent?.let { agent ->
+        AgentMenuDialog(
+            agent = agent,
+            onDismiss = { menuAgent = null },
+            onEdit = {
+                name = agent.name; role = agent.role
+                pickedColor = agent.colorHex; pickedAccount = agent.accountLabel
+                editTarget = agent; menuAgent = null
+            },
+            onDelete = { deleteTarget = agent; menuAgent = null },
+            onAdd = {
+                name = ""; role = ""; editTarget = null; menuAgent = null
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AgentCard(
     agent: NfdAgent,
+    mappedAccount: MuseAccount?,
     onToggle: () -> Unit,
     onLongPress: () -> Unit,
+    onAvatarClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val p = NfdColors
@@ -415,19 +466,32 @@ private fun AgentCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                        .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = agent.name.take(2).uppercase(),
-                        fontFamily = Playfair, fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp, color = Color.White,
+                // Foto akun peta agen (ketuk = ganti foto akun itu);
+                // tanpa foto: inisial di atas warna agen.
+                if (mappedAccount != null) {
+                    AccountAvatar(
+                        account = mappedAccount,
+                        label = agent.name,
+                        size = 50.dp,
+                        ringColor = color,
+                        onClick = onAvatarClick,
+                        showRing = false,
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = agent.name.take(2).uppercase(),
+                            fontFamily = Playfair, fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp, color = Color.White,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(13.dp))
                 Column {
@@ -552,6 +616,7 @@ private fun AkunPage(
     onRenameAccount: (MuseAccount, String) -> Unit,
     onDeleteAccount: (MuseAccount) -> Unit,
     onResetAccount: (MuseAccount) -> Unit,
+    onChangeAccountPhoto: (MuseAccount) -> Unit = {},
 ) {
     val p = NfdColors
     var query by remember { mutableStateOf("") }
@@ -619,6 +684,16 @@ private fun AkunPage(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // PP akun (ketuk = ganti foto profil, seperti Muse Multi).
+                        AccountAvatar(
+                            account = account,
+                            label = account.label,
+                            size = 44.dp,
+                            ringColor = account.accentColor,
+                            onClick = { onChangeAccountPhoto(account) },
+                            showRing = false,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         StatusDot(status)
                         Spacer(modifier = Modifier.width(9.dp))
                         Text(
@@ -717,11 +792,18 @@ private fun GrupPage(
     onRunQa: (LocalGroup, String) -> Unit,
     onSetQaMode: (LocalGroup, Boolean) -> Unit,
     onCreateGroup: (String, List<String>) -> Unit,
+    onUpdateGroup: (LocalGroup, String, List<String>) -> Unit,
+    onDeleteGroup: (LocalGroup) -> Unit,
     onOpenGroupChat: (LocalGroup) -> Unit,
+    onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onStopRelay: () -> Unit,
 ) {
     val p = NfdColors
     var showCreate by remember { mutableStateOf(false) }
+    // Menu long-press kartu grup: Edit, Hapus, Tambah.
+    var menuGroup by remember { mutableStateOf<LocalGroup?>(null) }
+    var renameTarget by remember { mutableStateOf<LocalGroup?>(null) }
+    var deleteTarget by remember { mutableStateOf<LocalGroup?>(null) }
     val visibleGroups = groups.filter { it.privateAccountId == null }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -751,6 +833,8 @@ private fun GrupPage(
                 onRunQa = onRunQa,
                 onSetQaMode = onSetQaMode,
                 onOpenGroupChat = onOpenGroupChat,
+                onLongPress = { menuGroup = group },
+                onChangeGroupPhoto = onChangeGroupPhoto,
                 onStopRelay = onStopRelay,
             )
         }
@@ -763,6 +847,42 @@ private fun GrupPage(
             onCreate = { name, memberIds ->
                 showCreate = false
                 onCreateGroup(name, memberIds)
+            },
+        )
+    }
+    menuGroup?.let { group ->
+        GroupMenuDialog(
+            group = group,
+            onDismiss = { menuGroup = null },
+            onEdit = { renameTarget = group; menuGroup = null },
+            onDelete = { deleteTarget = group; menuGroup = null },
+            onAdd = { showCreate = true; menuGroup = null },
+        )
+    }
+    renameTarget?.let { group ->
+        RenameGroupDialog(
+            group = group,
+            onDismiss = { renameTarget = null },
+            onSave = { newName ->
+                onUpdateGroup(group, newName, group.memberIds)
+                renameTarget = null
+            },
+        )
+    }
+    deleteTarget?.let { group ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            containerColor = p.glassStrong,
+            title = { Text("Hapus grup ${group.name}?", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink) },
+            text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft) },
+            confirmButton = {
+                NfdButton(text = "Hapus", solid = true, onClick = {
+                    onDeleteGroup(group)
+                    deleteTarget = null
+                })
+            },
+            dismissButton = {
+                NfdButton(text = "Batal", onClick = { deleteTarget = null })
             },
         )
     }
@@ -780,6 +900,8 @@ private fun GroupCard(
     onRunQa: (LocalGroup, String) -> Unit,
     onSetQaMode: (LocalGroup, Boolean) -> Unit,
     onOpenGroupChat: (LocalGroup) -> Unit,
+    onLongPress: () -> Unit = {},
+    onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onStopRelay: () -> Unit,
 ) {
     val p = NfdColors
@@ -790,12 +912,27 @@ private fun GroupCard(
         accounts.any { it.id in group.memberIds && it.label == agent.accountLabel }
     }
 
-    GlassCard(shape = RoundedCornerShape(26.dp)) {
+    GlassCard(
+        modifier = Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress),
+        shape = RoundedCornerShape(26.dp),
+    ) {
         Column(modifier = Modifier.padding(24.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                // PP grup (ketuk = ganti foto grup, seperti Muse Multi).
+                AccountAvatar(
+                    account = null,
+                    label = group.name,
+                    size = 44.dp,
+                    ringColor = p.gold2,
+                    photoKey = "grup-${group.id}",
+                    onClick = { onChangeGroupPhoto(group) },
+                    showRing = false,
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = group.name,

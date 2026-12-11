@@ -29,11 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -100,7 +97,6 @@ private val WebHeaderBlue = Color(0xFF4A9EFF)
 private val WebHeaderMenu = Color(0xFF141816)
 private val WebHeaderMint = Color(0xFF7BF1A8)
 private val WebHeaderYellow = Color(0xFFF6B531)
-private val WebHeaderDanger = Color(0xFFE5506A)
 
 @Composable
 fun WebViewWorkspaceScreen(
@@ -113,9 +109,6 @@ fun WebViewWorkspaceScreen(
     onSyncUsage: (WebView) -> Unit,
     onWebAction: (String) -> Unit,
     onSetTitle: (String) -> Unit,
-    onRenameAccount: (MuseAccount, String) -> Unit = { _, _ -> },
-    onDeleteAccount: (MuseAccount) -> Unit = {},
-    onAddAccount: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -126,8 +119,6 @@ fun WebViewWorkspaceScreen(
     var switcherMenuExpanded by remember(activeAccount.id) { mutableStateOf(false) }
     var overflowMenuExpanded by remember(activeAccount.id) { mutableStateOf(false) }
     var showTitleDialog by remember(activeAccount.id) { mutableStateOf(false) }
-    var showRenameDialog by remember(activeAccount.id) { mutableStateOf(false) }
-    var showDeleteDialog by remember(activeAccount.id) { mutableStateOf(false) }
     var titleInput by remember(activeAccount.id, activeAccount.title) {
         mutableStateOf(activeAccount.title)
     }
@@ -348,37 +339,9 @@ fun WebViewWorkspaceScreen(
                     onDismissRequest = { overflowMenuExpanded = false },
                     containerColor = WebHeaderMenu
                 ) {
-                    // OPSI standar — Edit, Hapus, Tambah (bukan tema).
-                    DropdownMenuItem(
-                        text = { Text("Edit akun", color = WebHeaderText) },
-                        leadingIcon = {
-                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = WebHeaderText)
-                        },
-                        onClick = {
-                            overflowMenuExpanded = false
-                            showRenameDialog = true
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Hapus akun", color = WebHeaderDanger) },
-                        leadingIcon = {
-                            Icon(Icons.Rounded.Delete, contentDescription = null, tint = WebHeaderDanger)
-                        },
-                        onClick = {
-                            overflowMenuExpanded = false
-                            showDeleteDialog = true
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Tambah akun", color = WebHeaderText) },
-                        leadingIcon = {
-                            Icon(Icons.Rounded.Add, contentDescription = null, tint = WebHeaderMint)
-                        },
-                        onClick = {
-                            overflowMenuExpanded = false
-                            onAddAccount()
-                        }
-                    )
+                    // Menu ⋮ header WebView: fungsi quick-bar lama SAJA.
+                    // Menu opsi (Edit, Hapus, Tambah) HANYA di long-press
+                    // kartu Agen/Akun/Grup — bukan di sini (keputusan Bos).
                     DropdownMenuItem(
                         text = { Text("Sinkronkan kuota", color = WebHeaderText) },
                         leadingIcon = {
@@ -529,35 +492,6 @@ fun WebViewWorkspaceScreen(
                 )
             }
         }
-    }
-
-    if (showRenameDialog) {
-        RenameAccountDialog(
-            account = activeAccount,
-            onDismiss = { showRenameDialog = false },
-            onSave = { newLabel ->
-                onRenameAccount(activeAccount, newLabel)
-                showRenameDialog = false
-            }
-        )
-    }
-
-    if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            containerColor = p.glassStrong,
-            title = { Text("Hapus akun ${activeAccount.label}?", color = p.ink) },
-            text = { Text("Akun dihapus dari daftar. Sesi WebView-nya juga ikut dihapus.", color = p.inkSoft) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteDialog = false
-                    onDeleteAccount(activeAccount)
-                }) { Text("Hapus", color = p.bad) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Batal", color = p.ink) }
-            }
-        )
     }
 
     if (showTitleDialog) {

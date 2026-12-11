@@ -164,6 +164,9 @@ fun AccountAvatar(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     uriOverride: String? = null,
+    // Kunci foto di ProfilePhotoStore (mis. "grup-<id>" untuk foto grup).
+    // Bila diisi, foto diambil dari kunci ini dulu sebelum label/avatarUri.
+    photoKey: String? = null,
     // v1.9.175: avatar di chat tanpa border ring (permintaan Bos);
     // daftar/kartu/popup profil tetap memakai ring.
     showRing: Boolean = true,
@@ -176,8 +179,9 @@ fun AccountAvatar(
     // langsung di sini (uriOverride dari parent bisa basi karena
     // parent tidak recompose saat foto berubah di latar belakang).
     val photoRevision = com.nfd.multi.ProfilePhotoStore.revision
-    val storedUri = remember(photoRevision, label, account?.detectedName) {
-        com.nfd.multi.ProfilePhotoStore.get(context, label)
+    val storedUri = remember(photoRevision, label, account?.detectedName, photoKey) {
+        photoKey?.let { com.nfd.multi.ProfilePhotoStore.get(context, it) }
+            ?: com.nfd.multi.ProfilePhotoStore.get(context, label)
             ?: account?.detectedName?.let {
                 com.nfd.multi.ProfilePhotoStore.get(context, it)
             }

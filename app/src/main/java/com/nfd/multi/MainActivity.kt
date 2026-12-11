@@ -587,6 +587,8 @@ class MainActivity : ComponentActivity() {
                             onBack = { openGroup = null },
                             onSend = { text -> sendGroupMessage(currentOpenGroup, text) },
                             onToggleQa = { enabled -> setGroupQaMode(currentOpenGroup, enabled) },
+                            onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
+                            onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
                             onStopRelay = { stopRelay() },
                         )
                     } else {
@@ -618,7 +620,12 @@ class MainActivity : ComponentActivity() {
                                 onRunQa = { target, topic -> runQa(target, topic) },
                                 onSetQaMode = { target, enabled -> setGroupQaMode(target, enabled) },
                                 onCreateGroup = { name, memberIds -> createGroup(name, memberIds) },
+                                onUpdateGroup = { target, name, memberIds -> updateGroup(target, name, memberIds) },
+                                onDeleteGroup = { target -> deleteGroup(target) },
                                 onOpenGroupChat = { target -> openGroup = target },
+                                onChangeAccountPhoto = { target -> pickProfilePhoto(PhotoTarget.Account(target.id)) },
+                                onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
+                                onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
                                 onSendAgentMessage = { agent, text -> sendAgentMessage(agent, text) },
                                 onRunDiscussion = { topic -> runDiscussion(topic) },
                                 onClearAgentLog = { agent -> clearAgentLog(agent) },
@@ -666,10 +673,7 @@ class MainActivity : ComponentActivity() {
                         onWebAction = { testId ->
                             webViewManager.triggerWebAction(activeAccount.id, testId)
                         },
-                        onSetTitle = { title -> setAccountTitle(activeAccount, title) },
-                        onRenameAccount = { target, newLabel -> renameAccount(target, newLabel) },
-                        onDeleteAccount = { target -> deleteAccount(target) },
-                        onAddAccount = { returnToHome(); selectedTab = NfdTab.AKUN }
+                        onSetTitle = { title -> setAccountTitle(activeAccount, title) }
                     )
                 }
 
@@ -959,6 +963,53 @@ class MainActivity : ComponentActivity() {
         ProfilePhotoStore.set(this, senderName, savedUri)
         // Paksa recompose daftar/bubble supaya foto baru tampil.
         groupMessages = groupMessages.toList()
+    }
+
+    /** v1.9.186: ganti foto grup gaya Telegram — simpan di
+     *  ProfilePhotoStore kunci "grup-<id>" (avatar baca dari sana). */
+    private fun setGroupPhoto(group: LocalGroup, uriString: String) {
+        val savedUri = runCatching {
+            val dir = java.io.File(filesDir, "avatars").apply { mkdirs() }
+            val out = java.io.File(dir, "group_${group.id}_${System.currentTimeMillis()}.img")
+            contentResolver.openInputStream(android.net.Uri.parse(uriString))?.use { input ->
+                out.outputStream().use { input.copyTo(it) }
+            } ?: return
+            android.net.Uri.fromFile(out).toString()
+        }.getOrNull() ?: return
+        ProfilePhotoStore.set(this, "grup-${group.id}", savedUri)
+        Toast.makeText(this, "Foto grup diganti", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Target pemilih foto profil (ketuk avatar): akun / grup / anggota. */
+    private sealed interface PhotoTarget {
+        data class Account(val accountId: String) : PhotoTarget
+        data class Group(val groupId: String) : PhotoTarget
+        data class Sender(val name: String) : PhotoTarget
+    }
+
+    private var pendingPhotoTarget by mutableStateOf<PhotoTarget?>(null)
+
+    // Pemilih foto profil (galeri + foto cloud/internet via photo picker).
+    private val profilePhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val target = pendingPhotoTarget
+        pendingPhotoTarget = null
+        if (uri == null || target == null) return@registerForActivityResult
+        when (target) {
+            is PhotoTarget.Account -> accounts.firstOrNull { it.id == target.accountId }
+                ?.let { setAccountPhoto(it, uri.toString()) }
+            is PhotoTarget.Group -> groups.firstOrNull { it.id == target.groupId }
+                ?.let { setGroupPhoto(it, uri.toString()) }
+            is PhotoTarget.Sender -> setSenderPhoto(target.name, uri.toString())
+        }
+    }
+
+    private fun pickProfilePhoto(target: PhotoTarget) {
+        pendingPhotoTarget = target
+        profilePhotoLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
     }
 
     private fun createGroup(name: String, memberIds: List<String>) {
