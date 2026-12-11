@@ -14,11 +14,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - run: gradle assembleRelease --no-daemon
+      - run: gradle assembleNfdRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: muse-multi-release-unsigned
+          name: nfd-release-unsigned
           path: |
-            app/build/outputs/apk/muse/release/app-muse-release-unsigned.apk
-            app/build/outputs/apk/pandora/release/app-pandora-release-unsigned.apk
-            app/build/outputs/apk/mus/release/app-mus-release-unsigned.apk
+            app/build/outputs/apk/nfd/release/app-nfd-release-unsigned.apk

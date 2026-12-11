@@ -1,5 +1,5 @@
 name: Emulator Test
-# Tes APK Muse Multi di emulator Android (GitHub Actions, gratis untuk repo publik).
+# Tes APK NFD di emulator Android (GitHub Actions, gratis untuk repo publik).
 # Jalan saat workflow ini diubah/dipush, atau manual lewat Actions > Emulator Test > Run workflow.
 # Batasan jujur: tanpa akun muse.ai yang login, tes hanya sampai instal + buka app
 # (layar awal daftar akun) + screenshot + logcat. Tes keyboard WebView tetap di HP Bos.
@@ -25,8 +25,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Build debug APK (flavor muse)
-        run: gradle assembleMuseDebug --no-daemon
+      - name: Build debug APK (flavor nfd)
+        run: gradle assembleNfdDebug --no-daemon
       - name: Install + launch + screenshot di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -37,15 +37,14 @@ jobs:
           emulator-options: -no-snapshot-save -no-audio -no-boot-anim -no-window
           emulator-boot-timeout: 1200
           script: |
-            adb install app/build/outputs/apk/muse/debug/app-muse-debug.apk
-            adb shell am start -n com.multimuse.ai/.MainActivity
+            adb install app/build/outputs/apk/nfd/debug/app-nfd-debug.apk
+            adb shell am start -n com.nfd.multi/.MainActivity
             sleep 12
-            adb shell screencap -p /sdcard/home.png
-            adb pull /sdcard/home.png home.png
+            adb exec-out screencap -p > home.png
             adb shell dumpsys window windows | grep -i -m 5 -E "mCurrentFocus|mFocusedApp" > focused.txt || true
             adb logcat -d > logcat.txt
             echo "--- app hidup? ---"
-            adb shell pidof com.multimuse.ai || echo "APP TIDAK JALAN"
+            adb shell pidof com.nfd.multi || echo "APP TIDAK JALAN"
       - name: Upload hasil (screenshot + logcat + APK)
         if: always()
         uses: actions/upload-artifact@v4
@@ -55,4 +54,4 @@ jobs:
             home.png
             focused.txt
             logcat.txt
-            app/build/outputs/apk/muse/debug/app-muse-debug.apk
+            app/build/outputs/apk/nfd/debug/app-nfd-debug.apk

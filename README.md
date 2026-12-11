@@ -1,9 +1,11 @@
-# Muse Multi
+# NFD
 
 Aplikasi Android untuk mengelola beberapa akun Muse dalam satu aplikasi dan
-membuat grup diskusi antar-akun.
+membuat grup diskusi antar-akun. Clone dari Muse Multi dengan UI baru
+"Kaca Elegan" (satu tema, tanpa pemilih tema) dan package `com.nfd.multi`
+supaya bisa terinstal berdampingan dengan Muse Multi.
 
-![Screenshot Muse Multi](docs/screenshot-akun.jpg)
+![Screenshot NFD](docs/screenshot-akun.jpg)
 
 ## Fitur
 
