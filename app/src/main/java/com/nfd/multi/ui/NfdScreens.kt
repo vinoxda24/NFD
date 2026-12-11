@@ -403,7 +403,12 @@ private fun Dock(
                         Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .hazeChild(state = hazeState) {
-                                blurRadius = lab.blurDp.dp
+                                // v0.1.7: blur latar BELAKANG DOCK ngikut
+                                // slider "Blur latar bawah"
+                                // (bottomBlurDp) — bukan "Besar blur".
+                                // Digeser langsung kelihatan: isi di
+                                // balik dock makin buram/tajam.
+                                blurRadius = lab.bottomBlurDp.dp
                                 backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
                                 noiseFactor = 0f
                             }

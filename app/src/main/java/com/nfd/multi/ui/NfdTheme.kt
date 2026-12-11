@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import android.app.Activity
 import android.os.Build
 import com.nfd.multi.R
 import dev.chrisbanes.haze.HazeState
@@ -168,21 +169,21 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
 /** Lab Kaca (seperti Velix): pengaturan efek kaca + background. */
 data class GlassLab(
-    val blurDp: Float = 25f, // 0..40 — besar blur kaca (Haze kartu/dock)
+    val blurDp: Float = 25f, // 0..40 — besar blur kaca (Haze kartu/top bar; dock pakai bottomBlurDp)
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
-    // v0.1.7: lapis cahaya latar DIHAPUS (perintah Bos) — field
-    // dipertahankan agar prefs lama tetap terbaca; slider "Blur
-    // latar" saat ini tidak mengubah apa pun di background.
-    val glowAlpha: Float = 0.75f, // 0..1 — (tidak terpakai sejak v0.1.7)
+    // v0.1.7: lapis cahaya latar DIHAPUS (perintah Bos), tapi field
+    // ini dipakai ulang: "Blur latar" kini mengatur blur wallpaper
+    // di belakang jendela (blurBehindRadius 0..200 px, lihat
+    // NfdTheme) — digeser langsung kelihatan di seluruh app.
+    val glowAlpha: Float = 0.75f, // 0..1 — blur latar/wallpaper
     val scrimAlpha: Float = 0.60f, // 0..1 — ketebalan scrim gelap
     // v0.1.6: rentang diperlebar 0..1 (dulu 0.30..0.85 — 100% tidak
     // pernah tercapai) + default dinaikkan 0.42 -> 0.60 supaya
     // background lebih gelap dan teks lebih terbaca di semua halaman.
-    /** v0.1.6: "Blur latar bawah" — blur lapis latar di area bawah
-     *  layar (di belakang dock). v0.1.7: lapisnya DIHAPUS bersama
-     *  cahaya latar; field dipertahankan agar prefs lama tetap
-     *  terbaca; slider "Blur latar bawah" saat ini tidak mengubah
-     *  apa pun di background. 0..40 dp. */
+    /** v0.1.6: "Blur latar bawah". v0.1.7: dipakai ulang — mengatur
+     *  blur latar di BELAKANG DOCK (hazeChild bar dock, lihat Dock
+     *  di NfdScreens). Digeser langsung kelihatan: isi di balik
+     *  dock makin buram/tajam. 0..40 dp. */
     val bottomBlurDp: Float = 16f,
     /** Tema Warna Dinamis ala Salt: aksen ngikut warna sistem
      *  (Material You, Android 12+). Default menyala di 12+, mati
@@ -268,6 +269,23 @@ fun NfdTheme(content: @Composable () -> Unit) {
     // (Material You); mati = emas Kaca Elegan. Di bawah S, saklar
     // nonaktif dan aksen selalu emas.
     val lab = GlassLabState.current
+    // v0.1.7: "Blur latar" (glowAlpha) NYATA — ngikut blur wallpaper
+    // di belakang jendela (blurBehindRadius, API 31+). Dulu slider
+    // ini mengatur intensitas lapis cahaya Salt; sejak cahaya
+    // dihapus slidernya tidak mengubah apa pun (bukti video Bos:
+    // semua slider maksimal tapi blur tidak kelihatan berubah).
+    // Kini 0% = wallpaper tajam, 100% = wallpaper blur maksimal —
+    // langsung kelihatan saat slider digeser, di seluruh app.
+    // (Nilai awal 80 tetap dipasang di MainActivity.configureSystemBars
+    // sebelum komposisi pertama; efek ini yang mengambil alih.)
+    val activity = context as? Activity
+    LaunchedEffect(lab.glowAlpha) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            activity?.window?.attributes = activity.window.attributes.apply {
+                blurBehindRadius = (lab.glowAlpha * 200).toInt()
+            }
+        }
+    }
     val palette = if (lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val dyn = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         // v0.1.4: aksen/pil/tombol/lingkaran tab aktif KEMBALI ke
