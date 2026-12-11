@@ -409,13 +409,13 @@ private fun Dock(
                 // v0.1.1: tiap tab weight(1f) — ukuran pil SERAGAM dan
                 // tidak meluber (dulu SpaceEvenly tanpa batas, label
                 // "Aktivitas" bisa kepotong di HP sempit).
-                // v0.1.4: pil latar tab aktif DIKECILIN + DIPRESISIKAN
-                // (perintah Bos): latar aksen tidak lagi selebar slot
-                // tab, tapi pas mengelilingi ikon+label dengan padding
-                // ketat. Latar menempel di kolom DALAM yang wrap
-                // content; kolom LUAR tetap weight(1f) + clickable
-                // supaya area ketuk tetap selebar slot. Warna aksen
-                // tetap seperti v0.1.2, hanya ukurannya yang presisi.
+                // v0.1.5: pil latar tab aktif DIBENERIN LAGI (perintah
+                // Bos, screenshot 19453_76_tmgh.jpg): di v0.1.4 pil
+                // masih kelihatan selebar slot di HP Bos. Sekarang
+                // padding diperketat (8/3dp) + wrapContentWidth
+                // eksplisit supaya pil TIDAK BISA melar selebar slot —
+                // kecil dan presisi mengelilingi ikon+label saja.
+                // Warna aksen tetap v0.1.2.
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -425,9 +425,10 @@ private fun Dock(
                 ) {
                     Column(
                         modifier = Modifier
+                            .wrapContentWidth()
                             .clip(RoundedCornerShape(999.dp))
                             .then(if (on) Modifier.background(p.btn) else Modifier)
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -459,7 +460,7 @@ private fun Dock(
                                 maxLines = 1, softWrap = false,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .offset(x = 9.dp, y = (-5).dp),
+                                    .offset(x = 9.dp, y = (-3).dp),
                             )
                         }
                     }
