@@ -44,14 +44,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +67,7 @@ import android.widget.Toast
 import com.nfd.multi.BridgeQuote
 import com.nfd.multi.ProfilePhotoStore
 import com.nfd.multi.ProxyManager
+import com.nfd.multi.ui.glass.LiquidGlassView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -382,6 +387,20 @@ private fun Dock(
     modifier: Modifier = Modifier,
     tabCounts: Map<NfdTab, Int> = emptyMap(),
 ) {
+    // v0.1.10: dock pakai Liquid Glass AGSL (port
+    // react-native-liquid-glassmorphism, MIT) di API 33+ — refraksi tepi +
+    // rim + specular di atas capture backdrop; sentuh + tilt NYALA
+    // (perintah final Bos). API <33 tetap jalur Haze lama di bawah.
+    // Haze TIDAK dihapus — tetap dipakai permukaan lain + fallback.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        LiquidGlassDock(
+            selectedTab = selectedTab,
+            onTabSelected = onTabSelected,
+            tabCounts = tabCounts,
+            modifier = modifier,
+        )
+        return
+    }
     val p = NfdColors
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
@@ -502,6 +521,162 @@ private fun Dock(
                     // screenshot 19519_97_gs4s.jpg) — dock hanya ikon
                     // saja, ikon dibesarkan 18dp -> 26dp. Badge angka
                     // tetap tampil.
+                    }
+                }
+            }
+        }
+    }
+}
+
+// v0.1.10: DOCK LIQUID GLASS AGSL (API 33+) — latar dock bukan lagi
+// Haze, melainkan LiquidGlassView (port RN liquid-glassmorphism, MIT):
+// capture backdrop sekali per frame (SharedBackdrop + hash gating) lalu
+// shader AGSL membiaskan tepi pil. Ikon dock dirender sebagai anak
+// ComposeView di DALAM glass view supaya sentuhan sampai ke
+// dispatchTouchEvent-nya (bloom + magnifier) dan konten tetap tajam di
+// atas kaca. Pil tab aktif di sini latar polos translusen (bukan
+// hazeChild — di dalam glass view tidak ada sumber Haze).
+// Pemetaan GlassLab -> shader: "Blur latar bawah" dipetakan 0..40dp ke
+// blur ringan 3..12dp (shader ini dirancang untuk blur ringan; blur
+// berat menghancurkan detail yang dibutuhkan lensa), tint = warna kaca
+// palet dengan alpha slider "Opasitas kaca", dim = 0 (dock tidak pernah
+// pakai scrim — scrim 100% membunuh refraksi).
+@Composable
+private fun LiquidGlassDock(
+    selectedTab: NfdTab,
+    onTabSelected: (NfdTab) -> Unit,
+    modifier: Modifier = Modifier,
+    tabCounts: Map<NfdTab, Int> = emptyMap(),
+) {
+    val p = NfdColors
+    val lab = LocalGlassLab.current
+    // State yang dibaca komposisi dalam ComposeView (anak LiquidGlassView);
+    // di-update dari blok update AndroidView supaya ikon/badge/palet ikut
+    // berubah tanpa membuat ulang glass view.
+    val tabState = remember { mutableStateOf(selectedTab) }
+    val countsState = remember { mutableStateOf(tabCounts) }
+    val paletteState = remember { mutableStateOf(p) }
+    val dynamicState = remember { mutableStateOf(lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) }
+    val glassAlphaState = remember { mutableStateOf(lab.glassAlpha) }
+    val selectState = rememberUpdatedState(onTabSelected)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                LiquidGlassView(ctx).apply {
+                    setCornerRadiusDp(999) // pil; di-clamp ke setengah sisi terpendek
+                    setVariantClear(false)
+                    setIntensityValue(60)
+                    setRefractionValue(true)
+                    setThicknessValue(1f)
+                    setEdgeReflectionStrengthValue(0.5f)
+                    // Bos (final, "Hidup in"): sentuh + tilt NYALA seperti repo asal.
+                    setInteractiveValue(true)
+                    setTiltValue(true)
+                    setDimValue(0f)
+                    setBlurRadiusDpValue(3f + (lab.bottomBlurDpEfektif / 40f) * 9f)
+                    setTint(p.glass.copy(alpha = lab.glassAlpha).toArgb())
+                    addView(ComposeView(ctx).apply {
+                        setContent {
+                            DockTabsRow(
+                                selectedTab = tabState.value,
+                                onTabSelected = { selectState.value(it) },
+                                tabCounts = countsState.value,
+                                palette = paletteState.value,
+                                dynamic = dynamicState.value,
+                                glassAlpha = glassAlphaState.value,
+                            )
+                        }
+                    })
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(999.dp))
+                .border(1.dp, p.edge, RoundedCornerShape(999.dp)),
+            update = { view ->
+                tabState.value = selectedTab
+                countsState.value = tabCounts
+                paletteState.value = p
+                dynamicState.value = lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                glassAlphaState.value = lab.glassAlpha
+                view.setBlurRadiusDpValue(3f + (lab.bottomBlurDpEfektif / 40f) * 9f)
+                view.setTint(p.glass.copy(alpha = lab.glassAlpha).toArgb())
+            },
+        )
+    }
+}
+
+// Isi dock (ikon + badge tiap tab) — dipakai di dalam ComposeView anak
+// LiquidGlassView (v0.1.10) maupun bisa dipakai ulang di tempat lain.
+// Sama persis dengan isi Dock() Haze, kecuali pil tab aktif berlatar
+// polos translusen (bukan hazeChild).
+@Composable
+private fun DockTabsRow(
+    selectedTab: NfdTab,
+    onTabSelected: (NfdTab) -> Unit,
+    tabCounts: Map<NfdTab, Int>,
+    palette: NfdPalette,
+    dynamic: Boolean,
+    glassAlpha: Float,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NfdTab.entries.forEach { tab ->
+            val on = tab == selectedTab
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onTabSelected(tab) }
+                    .padding(vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .clip(RoundedCornerShape(999.dp))
+                        .then(
+                            if (on) {
+                                Modifier
+                                    .background(palette.glass.copy(alpha = glassAlpha), RoundedCornerShape(999.dp))
+                                    .border(1.dp, palette.edge, RoundedCornerShape(999.dp))
+                            } else Modifier
+                        )
+                        .padding(horizontal = 14.dp, vertical = 1.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.label,
+                            tint = if (on) {
+                                palette.gold
+                            } else {
+                                if (dynamic) palette.gold.copy(alpha = 0.55f) else palette.inkSoft
+                            },
+                            modifier = Modifier.size(26.dp),
+                        )
+                        val count = tabCounts[tab]
+                        if (count != null) {
+                            Text(
+                                text = if (count > 99) "99+" else "$count",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                color = palette.gold2,
+                                maxLines = 1, softWrap = false,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 9.dp, y = (-3).dp),
+                            )
+                        }
                     }
                 }
             }
