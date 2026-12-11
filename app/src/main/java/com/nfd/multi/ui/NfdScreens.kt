@@ -410,13 +410,15 @@ private fun Dock(
                 // v0.1.1: tiap tab weight(1f) — ukuran pil SERAGAM dan
                 // tidak meluber (dulu SpaceEvenly tanpa batas, label
                 // "Aktivitas" bisa kepotong di HP sempit).
-                // v0.1.5: pil latar tab aktif DIBENERIN LAGI (perintah
-                // Bos, screenshot 19453_76_tmgh.jpg): di v0.1.4 pil
-                // masih kelihatan selebar slot di HP Bos. Sekarang
-                // padding diperketat (8/3dp) + wrapContentWidth
-                // eksplisit supaya pil TIDAK BISA melar selebar slot —
-                // kecil dan presisi mengelilingi ikon+label saja.
-                // Warna aksen tetap v0.1.2.
+                // v0.1.6: PIL TAB AKTIF HORIZONTAL (koreksi Bos,
+                // screenshot 19467_84_n6sr.jpg) — pil di v0.1.4/v0.1.5
+                // bentuknya oval TEGAK (terlalu tinggi, kurang lebar).
+                // Padding vertikal diperkecil (1dp) dan horizontal
+                // diperbesar (14dp): pil melebar mengelilingi ikon+label
+                // dengan proporsi horizontal yang pas (~52x33dp),
+                // ramping dan presisi, bukan tegak. Warna aksen tetap
+                // v0.1.2. wrapContentWidth tetap supaya pil tidak bisa
+                // melar selebar slot.
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -429,7 +431,7 @@ private fun Dock(
                             .wrapContentWidth()
                             .clip(RoundedCornerShape(999.dp))
                             .then(if (on) Modifier.background(p.btn) else Modifier)
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                            .padding(horizontal = 14.dp, vertical = 1.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                     Box(contentAlignment = Alignment.Center) {
