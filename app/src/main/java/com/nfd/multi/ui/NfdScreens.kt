@@ -1378,7 +1378,7 @@ private fun MemberAvatarStack(members: List<MuseAccount>) {
     val extra = members.size - shown.size
     Box(
         modifier = Modifier
-            .width(size + (shown.size - 1).coerceAtLeast(0) * step + if (extra > 0) step else 0.dp)
+            .width(size + step * (shown.size - 1).coerceAtLeast(0) + if (extra > 0) step else 0.dp)
             .height(size),
     ) {
         shown.forEachIndexed { i, member ->
