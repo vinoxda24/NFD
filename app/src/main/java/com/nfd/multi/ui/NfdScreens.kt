@@ -441,31 +441,26 @@ private fun Dock(
                             },
                             modifier = Modifier.size(18.dp),
                         )
-                        // v0.1.4: lencana angka DIMUNCULIN LAGI (perintah
-                        // Bos, membatalkan hapus badge v0.1.3). Warna
-                        // badge ngikut warna aksen (p.btn/p.gold2 =
-                        // dyn.primary v0.1.2 + pink-guard) — bukan
-                        // lavender pucat, bukan pink.
+                        // v0.1.5: BACKGROUND badge DIHAPUS (perintah Bos,
+                        // screenshot 19453_76_tmgh.jpg) — angka saja tanpa
+                        // bentuk latar (tanpa pil lavender). Angka tetap
+                        // muncul, warna ngikut aksen dinamis v0.1.2
+                        // (p.gold2 = dyn.primary + pink-guard) — bukan
+                        // lavender pucat, bukan pink, bukan kuning. Saat
+                        // tab aktif angka pakai p.btnInk supaya terbaca di
+                        // atas pil latar tab aktif (p.btn).
                         val count = tabCounts[tab]
                         if (count != null) {
-                            Box(
+                            Text(
+                                text = if (count > 99) "99+" else "$count",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                color = if (on) p.btnInk else p.gold2,
+                                maxLines = 1, softWrap = false,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .offset(x = 9.dp, y = (-5).dp)
-                                    .sizeIn(minWidth = 14.dp, minHeight = 14.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(if (on) p.btnInk else p.gold2)
-                                    .padding(horizontal = 4.dp, vertical = 1.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = if (count > 99) "99+" else "$count",
-                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                    fontSize = 9.sp,
-                                    color = if (on) p.btn else p.btnInk,
-                                    maxLines = 1, softWrap = false,
-                                )
-                            }
+                                    .offset(x = 9.dp, y = (-5).dp),
+                            )
                         }
                     }
                     Text(
