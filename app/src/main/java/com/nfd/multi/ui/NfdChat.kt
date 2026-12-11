@@ -145,7 +145,7 @@ fun ObrolanPage(
                             ) {
                                 Text(
                                     text = agent.name.take(2).uppercase(),
-                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp, color = Color.White,
                                 )
                             }
@@ -154,7 +154,7 @@ fun ObrolanPage(
                                 Column {
                                     Text(
                                         text = agent.name,
-                                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                        fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
                                         fontSize = 14.sp, color = p.ink,
                                     )
                                     Text(
@@ -367,7 +367,7 @@ fun AktivitasPage(
                         Spacer(modifier = Modifier.height(7.dp))
                         Text(
                             text = point.dayLabel,
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
                             fontSize = 12.sp, color = p.inkSoft,
                         )
                     }
@@ -812,7 +812,7 @@ fun NfdGroupChat(
                 }
                 Text(
                     text = "✕",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                     fontSize = 16.sp, color = p.inkSoft,
                     modifier = Modifier.clickable { replyTarget = null }.padding(6.dp),
                 )
@@ -833,7 +833,7 @@ fun NfdGroupChat(
             ) {
                 Text(
                     text = "${selectedIds.size} dipilih",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                     fontSize = 14.sp, color = p.ink,
                     modifier = Modifier.weight(1f),
                 )
@@ -1306,13 +1306,13 @@ private fun StatCard(num: String, numSmall: String, label: String, modifier: Mod
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = num,
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                     fontSize = 26.sp, color = p.ink, lineHeight = 26.sp,
                 )
                 if (numSmall.isNotEmpty()) {
                     Text(
                         text = numSmall,
-                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
                         fontSize = 14.sp, color = p.inkSoft,
                     )
                 }

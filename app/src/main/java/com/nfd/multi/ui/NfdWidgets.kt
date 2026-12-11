@@ -98,7 +98,7 @@ fun NfdChip(
         Text(
             text = text,
             fontFamily = NeueEinstellung,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             color = if (on) p.btnInk else p.ink,
             // v0.1.1: teks chip satu baris, tidak wrap di tengah kata.
@@ -128,7 +128,7 @@ fun NfdField(
             onValueChange = onValueChange,
             singleLine = singleLine,
             textStyle = TextStyle(
-                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.Normal,
                 fontSize = 14.sp, color = p.ink,
             ),
             modifier = Modifier.fillMaxWidth(),
