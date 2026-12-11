@@ -92,7 +92,11 @@ fun ObrolanPage(
     } ?: emptyList()
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        // Ruang di bawah dock kaca melayang (setinggi dock + jarak
+        // aman): composer di dasar kartu tidak boleh ketutup dock.
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionHead(
