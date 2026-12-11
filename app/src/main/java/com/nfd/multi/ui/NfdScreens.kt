@@ -334,10 +334,14 @@ private fun TopBar(
                     }
                     Spacer(modifier = Modifier.width(6.dp))
                 }
+                // v0.1.6: pil "Sinkron kuota" jadi KACA (perintah Bos,
+                // screenshot 19471_86_6cvq.jpg) — bukan solid lavender
+                // lagi: kaca blur nyata + border tipis, teks tetap
+                // terbaca. Tombol solid lain tidak diubah.
                 NfdButton(
                     text = if (syncing) "Menyinkron…" else "Sinkron kuota",
                     onClick = onSyncQuotas,
-                    solid = true,
+                    glass = true,
                     enabled = !syncing,
                 )
                 Spacer(modifier = Modifier.width(6.dp))

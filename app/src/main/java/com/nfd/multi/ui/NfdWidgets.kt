@@ -31,10 +31,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.hazeChild
 
 // ---- Komponen kecil persis file desain Baru 6 ----
 
-/** Tombol pil. solid = gelap/emas (file: .btn.solid), ghost = kaca. */
+/** Tombol pil. solid = gelap/emas (file: .btn.solid), ghost = kaca.
+ *  glass = kaca dengan blur nyata (Haze, seperti kartu kaca) —
+ *  v0.1.6, hanya untuk pil "Sinkron kuota" (perintah Bos). */
 @Composable
 fun NfdButton(
     text: String,
@@ -42,16 +45,33 @@ fun NfdButton(
     modifier: Modifier = Modifier,
     solid: Boolean = false,
     enabled: Boolean = true,
+    glass: Boolean = false,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
     // v0.1.1: warna solid ikut palet — bila "Tema Warna Dinamis"
     // menyala, p.btn sudah berisi warna dinamis sistem (diatur di
     // NfdTheme); mati = emas Kaca Elegan.
+    // v0.1.6: varian glass = kaca blur nyata (Haze) + border tipis,
+    // teks p.ink supaya terbaca di atas kaca — bukan solid lavender.
+    val glassModifier = if (hazeState != null) {
+        Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .hazeChild(state = hazeState) {
+                blurRadius = lab.blurDp.dp
+                backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
+                noiseFactor = 0f
+            }
+    } else {
+        Modifier.background(p.glass.copy(alpha = lab.glassAlpha), RoundedCornerShape(999.dp))
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
                 if (solid) Modifier.background(p.btn)
+                else if (glass) glassModifier.then(Modifier.border(1.dp, p.edge, RoundedCornerShape(999.dp)))
                 else Modifier
                     .background(p.glassStrong, RoundedCornerShape(999.dp))
                     .border(1.dp, p.edge, RoundedCornerShape(999.dp))
