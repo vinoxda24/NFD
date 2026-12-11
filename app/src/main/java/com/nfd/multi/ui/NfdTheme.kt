@@ -271,9 +271,16 @@ fun NfdTheme(content: @Composable () -> Unit) {
     val lab = GlassLabState.current
     val palette = if (lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val dyn = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        // v0.1.3: pil solid (tombol, chip terpilih, lingkaran tab
+        // aktif) JANGAN pakai lavender pucat — di tema gelap,
+        // dyn.primary itu pastel terang (tone 80). Pakai primary
+        // skema terang (tone 40) sebagai aksen KUAT + onPrimary-nya
+        // supaya teks tetap kontras terbaca. gold/gold2 tetap pakai
+        // dyn.primary (aksen teks/border, pastel tidak masalah).
+        val dynStrong = dynamicLightColorScheme(context)
         basePalette.copy(
-            btn = dyn.primary,
-            btnInk = dyn.onPrimary,
+            btn = dynStrong.primary,
+            btnInk = dynStrong.onPrimary,
             gold = dyn.primary,
             gold2 = dyn.primary,
         )
