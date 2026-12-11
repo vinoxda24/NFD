@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -361,10 +362,23 @@ fun WebViewWorkspaceScreen(
         }
 
         // WebView muse.ai mengisi sisa layar (chat + composer dari web).
+        // v1.9.203: imePadding() di Box WebView — perbaikan bug keyboard
+        // dari video Bos. MainActivity pakai edge-to-edge
+        // (decorFitsSystemWindows=false), jadi adjustResize di Manifest
+        // diabaikan sistem dan keyboard menumpuk di atas window tanpa
+        // mengecilkan WebView: composer web "Kirim pesan" (fixed di bawah
+        // viewport web) tertutup keyboard dan ketikan tidak kelihatan.
+        // imePadding mengecilkan tinggi Box sebesar tinggi keyboard saat
+        // keyboard muncul, jadi viewport web mengecil dan composer web
+        // naik tepat di atas keyboard; saat keyboard tutup, padding 0 dan
+        // tampilan kembali seperti semula. Header di atas tidak ikut
+        // terpengaruh. Pola sama seperti composer grup/pribadi yang sudah
+        // pakai imePadding (GroupsPage v1.9.165/166).
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .imePadding()
         ) {
             key(activeAccount.id, renderEpoch) {
                 AndroidView(
