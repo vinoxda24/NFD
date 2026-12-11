@@ -120,8 +120,10 @@ object NfdThemes {
             track = Color(0xFF2C2620).copy(alpha = 0.10f),
             btn = Color(0xFF2C2620),
             btnInk = Color(0xFFF6EFE3),
-            bubbleMe = Color(0xFFA87C2A).copy(alpha = 0.30f),
-            bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.62f),
+            // v0.1.8: bubble agak lebih transparan (perintah Bos) —
+            // sedikit tembus, teks tetap terbaca.
+            bubbleMe = Color(0xFFA87C2A).copy(alpha = 0.22f),
+            bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.50f),
             ok = Color(0xFF4C7A45),
             warn = Color(0xFFA86A12),
             bad = Color(0xFFB03A2E),
@@ -153,8 +155,10 @@ object NfdThemes {
             // v0.1.1: bubbleThem 0.08 nyaris tak terlihat di tema gelap
             // (pesan tampil seperti dinding teks polos tanpa bubble) —
             // naik ke 0.24 supaya gelembung kaca benar-benar kelihatan.
-            bubbleMe = Color(0xFFD9B36A).copy(alpha = 0.35f),
-            bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.24f),
+            // v0.1.8: agak ditransparanin lagi (perintah Bos) — 0.24
+            // jadi 0.18, tetap kelihatan, sedikit tembus.
+            bubbleMe = Color(0xFFD9B36A).copy(alpha = 0.26f),
+            bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.18f),
             ok = Color(0xFF9DC08F),
             warn = Color(0xFFE3B566),
             bad = Color(0xFFE0653F),
