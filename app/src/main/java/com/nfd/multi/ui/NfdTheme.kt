@@ -459,6 +459,22 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     val wallpaperBlur = (lab.glowAlpha * 25f).dp
     val wallpaper = WallpaperBitmap.bitmap
     Box(modifier = modifier.fillMaxSize()) {
+        // v0.1.11 (perintah Bos, bukti video): LAPIS DASAR GELAP
+        // OPAK — warna dasar gelap Salt, dekat-hitam. Sebelumnya
+        // lapis paling bawah TIDAK ADA: bila wallpaper belum
+        // termuat (atau ada area transparan) dan scrim diturunkan
+        // ke ~3%, di balik wallpaper hanya ada jendela translusen
+        // + selubung putih di atas — latar tampil putih/terang.
+        // Dasar gelap opak ini menjamin background tetap redup di
+        // semua nilai scrim (0–100%): wallpaper + scrim + selubung
+        // kaca selalu duduk di atas hitam, tidak pernah putih.
+        // Bukan warna palet (bgEnd terang = krem di mode terang),
+        // melainkan hitam pekat tetap.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0B0A10)),
+        )
         // Lapis dasar: wallpaper HP asli — tekstur nyata untuk Haze.
         // Tanpa ini, di balik kartu kaca cuma warna datar dan blur
         // tidak pernah kelihatan (akar masalah v0.1.7).
