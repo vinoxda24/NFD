@@ -129,6 +129,9 @@ fun AccountAvatar(
             ),
         contentAlignment = Alignment.Center
     ) {
+        // v1.9.206: salin ke val lokal — smart cast tidak berlaku untuk
+        // delegated property (produceState) di cabang else-if di bawah.
+        val staticBitmap = bitmap
         if (uriString != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             AndroidView(
                 factory = { ctx ->
@@ -161,9 +164,9 @@ fun AccountAvatar(
                 },
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (bitmap != null) {
+        } else if (staticBitmap != null) {
             Image(
-                bitmap = bitmap.asImageBitmap(),
+                bitmap = staticBitmap.asImageBitmap(),
                 contentDescription = label,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
