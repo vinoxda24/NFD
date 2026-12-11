@@ -29,13 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -155,10 +152,6 @@ fun NfdHome(
     val p = NfdColors
     val hazeState = LocalHazeState.current
     var showGlassLab by remember { mutableStateOf(false) }
-    // v0.1.8: pencarian top bar — kolom tersembunyi sampai ikon
-    // pencarian diklik; query memfilter daftar tab yang aktif.
-    var showSearch by remember { mutableStateOf(false) }
-    var homeQuery by remember { mutableStateOf("") }
     Box(modifier = Modifier.fillMaxSize()) {
         // Lapisan sumber blur: latar + konten scroll.
         Box(
@@ -177,38 +170,7 @@ fun NfdHome(
                     onTabSelected = onTabSelected,
                     onSyncQuotas = actions.onSyncQuotas,
                     syncing = syncing,
-                    searchOpen = showSearch,
-                    onSearchClick = {
-                        if (showSearch) homeQuery = ""
-                        showSearch = !showSearch
-                    },
-                    onOpenGlassLab = { showGlassLab = true },
                 )
-                // Kolom pencarian — hanya muncul setelah ikon
-                // pencarian diklik (v0.1.8).
-                if (showSearch) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 14.dp, end = 14.dp, top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        NfdField(
-                            value = homeQuery,
-                            onValueChange = { homeQuery = it },
-                            placeholder = "Cari…",
-                            leadingIcon = Icons.Rounded.Search,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TopBarIconButton(
-                            icon = Icons.Rounded.Close,
-                            description = "Tutup pencarian",
-                            tint = p.ink,
-                            onClick = { showSearch = false; homeQuery = "" },
-                        )
-                    }
-                }
                 // SATU scrollable vertikal per layar (perbaikan crash
                 // v0.1.1): halaman mengatur scroll-nya sendiri di dalam
                 // Box berbatas ini — TIDAK bersarang di LazyColumn.
@@ -224,7 +186,7 @@ fun NfdHome(
                                 onAgentsChanged = actions.onAgentsChanged,
                                 onChangeAccountPhoto = actions.onChangeAccountPhoto,
                                 onOpenGlassLab = { showGlassLab = true },
-                                searchQuery = homeQuery,
+                                searchQuery = "",
                             )
                             NfdTab.AKUN -> AkunPage(
                                 accounts = accounts,
@@ -239,7 +201,7 @@ fun NfdHome(
                                 onExportBackup = actions.onExportBackup,
                                 onImportBackup = actions.onImportBackup,
                                 onOpenGlassLab = { showGlassLab = true },
-                                searchQuery = homeQuery,
+                                searchQuery = "",
                             )
                             NfdTab.GRUP -> GrupPage(
                                 groups = groups,
@@ -264,7 +226,7 @@ fun NfdHome(
                                 onChangeGroupPhoto = actions.onChangeGroupPhoto,
                                 onStopRelay = actions.onStopRelay,
                                 onOpenGlassLab = { showGlassLab = true },
-                                searchQuery = homeQuery,
+                                searchQuery = "",
                             )
                             NfdTab.OBROLAN -> ObrolanPage(
                                 agents = agents,
@@ -275,7 +237,7 @@ fun NfdHome(
                                 onRunDiscussion = actions.onRunDiscussion,
                                 onClearAgentLog = actions.onClearAgentLog,
                                 onOpenGlassLab = { showGlassLab = true },
-                                searchQuery = homeQuery,
+                                searchQuery = "",
                             )
                             NfdTab.AKTIVITAS -> AktivitasPage(
                                 accounts = accounts,
@@ -285,7 +247,7 @@ fun NfdHome(
                                 feedItems = feedItems,
                                 telemetry = telemetry,
                                 onOpenGlassLab = { showGlassLab = true },
-                                searchQuery = homeQuery,
+                                searchQuery = "",
                             )
                         }
                 }
@@ -319,9 +281,6 @@ private fun TopBar(
     onTabSelected: (NfdTab) -> Unit,
     onSyncQuotas: () -> Unit,
     syncing: Boolean,
-    searchOpen: Boolean = false,
-    onSearchClick: () -> Unit = {},
-    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -354,17 +313,8 @@ private fun TopBar(
                 .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "N",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 17.sp, color = p.ink,
-                )
-                Text(
-                    text = "FD",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 17.sp, color = p.gold,
-                )
+                // v0.1.9: tulisan "NFD" di top bar DIHAPUS (perintah
+                // Bos) — top bar hanya pil "Sinkron kuota" saja.
                 Spacer(modifier = Modifier.weight(1f))
                 if (wide) {
                     NfdTab.entries.forEach { tab ->
@@ -392,76 +342,23 @@ private fun TopBar(
                 // screenshot 19471_86_6cvq.jpg) — bukan solid lavender
                 // lagi: kaca blur nyata + border tipis, teks tetap
                 // terbaca. Tombol solid lain tidak diubah.
+                // v0.1.9: ikon pencarian + gerigi DIHAPUS dari top
+                // bar halaman utama (perintah Bos, screenshot
+                // 19534_7_x6q5.jpg) dan tulisan "NFD" juga
+                // dihapus — top bar hanya pil "Sinkron kuota".
+                // Pencarian + gerigi tetap ada di header chat
+                // grup/chat per akun.
                 NfdButton(
                     text = if (syncing) "Menyinkron…" else "Sinkron kuota",
                     onClick = onSyncQuotas,
                     glass = true,
                     enabled = !syncing,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                // v0.1.8: IKON PENCARIAN + IKON SETING di top bar
-                // (ala Muse Multi) — ketuk pencarian untuk membuka
-                // kolom pencarian (tersembunyi sampai diklik); ketuk
-                // gerigi untuk membuka Lab Kaca.
-                // v0.1.8: warna ikon pencarian NGIKUT DYNAMIC — sama
-                // seperti ikon dock: terbuka = p.gold; tertutup =
-                // p.gold 55% saat Tema Warna Dinamis nyala, p.inkSoft
-                // saat mati. (Gerigi sudah p.gold.)
-                TopBarIconButton(
-                    icon = Icons.Rounded.Search,
-                    description = if (searchOpen) "Tutup pencarian" else "Cari",
-                    tint = if (searchOpen) p.gold
-                        else if (lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) p.gold.copy(alpha = 0.55f)
-                        else p.inkSoft,
-                    onClick = onSearchClick,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                TopBarIconButton(
-                    icon = Icons.Rounded.Settings,
-                    description = "Lab Kaca",
-                    tint = p.gold,
-                    onClick = onOpenGlassLab,
-                )
             }
         }
     }
 }
 
-/** Tombol ikon kaca bulat 36dp di top bar (pencarian, gerigi, tutup). */
-@Composable
-private fun TopBarIconButton(
-    icon: ImageVector,
-    description: String,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    val p = NfdColors
-    val lab = LocalGlassLab.current
-    val hazeState = LocalHazeState.current
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .then(
-                if (hazeState != null) {
-                    Modifier.hazeChild(state = hazeState) {
-                        blurRadius = lab.blurDp.dp
-                        backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
-                        noiseFactor = 0f
-                    }
-                } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
-            )
-            .border(1.dp, p.edge, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = tint,
-            modifier = Modifier.size(20.dp),
-        )
-    }
 }
 
 // ======================================================================
