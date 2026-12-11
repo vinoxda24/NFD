@@ -302,13 +302,33 @@ fun NfdTheme(content: @Composable () -> Unit) {
         LocalHazeState provides hazeState,
         LocalGlassLab provides GlassLabState.current,
     ) {
+        // v0.1.4: semua teks SemiBold — tipografi default pun pakai
+        // NeueEinstellung (yang kini hanya berisi file SemiBold),
+        // jadi teks WebView/header/dialog tanpa fontFamily eksplisit
+        // ikut SemiBold. (Typography di versi Compose ini tidak punya
+        // parameter defaultFontFamily, jadi tiap style di-copy dengan
+        // fontFamily NeueEinstellung — ukuran default tiap style tetap.)
+        val baseTypography = Typography()
+        val nfdTypography = Typography(
+            displayLarge = baseTypography.displayLarge.copy(fontFamily = NeueEinstellung),
+            displayMedium = baseTypography.displayMedium.copy(fontFamily = NeueEinstellung),
+            displaySmall = baseTypography.displaySmall.copy(fontFamily = NeueEinstellung),
+            headlineLarge = baseTypography.headlineLarge.copy(fontFamily = NeueEinstellung),
+            headlineMedium = baseTypography.headlineMedium.copy(fontFamily = NeueEinstellung),
+            headlineSmall = baseTypography.headlineSmall.copy(fontFamily = NeueEinstellung),
+            titleLarge = baseTypography.titleLarge.copy(fontFamily = NeueEinstellung),
+            titleMedium = baseTypography.titleMedium.copy(fontFamily = NeueEinstellung),
+            titleSmall = baseTypography.titleSmall.copy(fontFamily = NeueEinstellung),
+            bodyLarge = baseTypography.bodyLarge.copy(fontFamily = NeueEinstellung),
+            bodyMedium = baseTypography.bodyMedium.copy(fontFamily = NeueEinstellung),
+            bodySmall = baseTypography.bodySmall.copy(fontFamily = NeueEinstellung),
+            labelLarge = baseTypography.labelLarge.copy(fontFamily = NeueEinstellung),
+            labelMedium = baseTypography.labelMedium.copy(fontFamily = NeueEinstellung),
+            labelSmall = baseTypography.labelSmall.copy(fontFamily = NeueEinstellung),
+        )
         MaterialTheme(
             colorScheme = scheme,
-            // v0.1.4: semua teks SemiBold — tipografi default pun pakai
-            // NeueEinstellung (yang kini hanya berisi file SemiBold),
-            // jadi teks WebView/header/dialog tanpa fontFamily eksplisit
-            // ikut SemiBold.
-            typography = Typography(defaultFontFamily = NeueEinstellung),
+            typography = nfdTypography,
         ) { content() }
     }
 }
