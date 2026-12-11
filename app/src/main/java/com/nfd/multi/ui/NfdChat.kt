@@ -152,7 +152,8 @@ fun ObrolanPage(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(14.dp))
                                 .then(
-                                    if (on) Modifier.background(p.glassStrong)
+                                    // v0.1.12: baris agen aktif ikut Glass Lab.
+                                    if (on) Modifier.nfdGlass(RoundedCornerShape(14.dp), p.glassStrong)
                                     else Modifier
                                 )
                                 .clickable { activePeer = index }
@@ -719,8 +720,8 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(p.glassStrong)
+                    // v0.1.12: tombol kembali ikut Glass Lab.
+                    .nfdGlass(CircleShape, p.glassStrong)
                     .border(1.dp, p.edge, CircleShape)
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
@@ -787,8 +788,8 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(p.glassSoft)
+                    // v0.1.12: lingkaran ikon cari ikut Glass Lab.
+                    .nfdGlass(CircleShape, p.glassSoft)
                     .border(1.dp, p.edge, CircleShape)
                     .clickable {
                         if (chatSearchOpen) chatQuery = ""
@@ -810,8 +811,8 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(p.glassSoft)
+                    // v0.1.12: lingkaran gerigi ikut Glass Lab.
+                    .nfdGlass(CircleShape, p.glassSoft)
                     .border(1.dp, p.edge, CircleShape)
                     .clickable { controlsOpen = !controlsOpen },
                 contentAlignment = Alignment.Center,
@@ -852,9 +853,10 @@ fun NfdGroupChat(
                             .then(
                                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                                     blurRadius = lab.blurDpEfektif.dp
-                                    backgroundColor = p.glassSoft
+                                    // v0.1.12: opasitas chip anggota ikut "Opasitas kaca".
+                                    backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
                                     noiseFactor = 0f
-                                } else Modifier.background(p.glassSoft, RoundedCornerShape(999.dp))
+                                } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft), RoundedCornerShape(999.dp))
                             )
                             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                             .clickable {
@@ -1019,9 +1021,10 @@ fun NfdGroupChat(
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                             blurRadius = lab.blurDpEfektif.dp
-                            backgroundColor = p.glassSoft
+                            // v0.1.12: opasitas bar pin ikut "Opasitas kaca".
+                            backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
                             noiseFactor = 0f
-                        } else Modifier.background(p.glassSoft)
+                        } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
                     .border(1.dp, p.gold, RoundedCornerShape(12.dp))
                     .clickable { jumpTarget = pinnedMsg.messageId }
@@ -1087,7 +1090,8 @@ fun NfdGroupChat(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(if (voted) p.gold.copy(alpha = 0.25f) else p.glassSoft)
+                                        // v0.1.12: opsi polling ikut "Opasitas kaca".
+                                        .background(if (voted) p.gold.copy(alpha = 0.25f) else lab.scaledGlassAlpha(p.glassSoft))
                                         .border(1.dp, if (voted) p.gold else p.edgeSoft, RoundedCornerShape(999.dp))
                                         .clickable {
                                             onVotePoll(poll.id, idx)
@@ -1236,9 +1240,10 @@ fun NfdGroupChat(
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                             blurRadius = lab.blurDpEfektif.dp
-                            backgroundColor = p.glassSoft
+                            // v0.1.12: opasitas bar balasan ikut "Opasitas kaca".
+                            backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
                             noiseFactor = 0f
-                        } else Modifier.background(p.glassSoft)
+                        } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1271,7 +1276,8 @@ fun NfdGroupChat(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(p.glassStrong)
+                    // v0.1.12: bar mode pilih ikut Glass Lab.
+                    .nfdGlass(RoundedCornerShape(16.dp), p.glassStrong)
                     .border(1.dp, p.gold, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1337,9 +1343,10 @@ fun NfdGroupChat(
                             .then(
                                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                                     blurRadius = lab.blurDpEfektif.dp
-                                    backgroundColor = p.glassSoft
+                                    // v0.1.12: opasitas chip lampiran ikut "Opasitas kaca".
+                                    backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
                                     noiseFactor = 0f
-                                } else Modifier.background(p.glassSoft, RoundedCornerShape(999.dp))
+                                } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft), RoundedCornerShape(999.dp))
                             )
                             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1644,7 +1651,7 @@ fun NfdGroupChat(
         editMsg?.let { msg ->
             AlertDialog(
                 onDismissRequest = { editMsg = null },
-                containerColor = p.glassStrong,
+                containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
                 title = {
                     Text("Edit pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
                 },
@@ -1681,7 +1688,7 @@ fun AddAccountDialog(
     var accentId by remember { mutableStateOf(AccentPreset.GOLD.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
         title = {
             Text("Tambah akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -1733,7 +1740,7 @@ fun GroupMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
         title = {
             Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -1776,7 +1783,7 @@ fun RenameGroupDialog(
     var name by remember { mutableStateOf(group.name) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
         title = {
             Text("Edit grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -1806,7 +1813,7 @@ fun AgentMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
         title = {
             Text(agent.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -1844,7 +1851,7 @@ fun AccountMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
         title = {
             Text(account.label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -1880,7 +1887,7 @@ fun RenameAccountDialog(
     var label by remember { mutableStateOf(account.label) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
         title = {
             Text("Ganti nama", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -1910,7 +1917,7 @@ fun CreateGroupDialog(
     val selected = remember { mutableStateListOf<String>() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
         title = {
             Text("Buat grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },

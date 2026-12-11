@@ -76,8 +76,10 @@ fun NfdButton(
             .then(
                 if (solid) Modifier.background(p.btn)
                 else if (glass) glassModifier.then(Modifier.border(1.dp, p.edge, RoundedCornerShape(999.dp)))
-                else Modifier
-                    .background(p.glassStrong, RoundedCornerShape(999.dp))
+                // v0.1.12: pil biasa (ghost) ikut Glass Lab — dulu
+                // latarnya datar p.glassStrong tanpa Haze, jadi slider
+                // blur/opasitas tidak pernah mengubah pil ini.
+                else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
                     .border(1.dp, p.edge, RoundedCornerShape(999.dp))
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -105,8 +107,6 @@ fun NfdChip(
     modifier: Modifier = Modifier,
 ) {
     val p = NfdColors
-    val lab = LocalGlassLab.current
-    val hazeState = LocalHazeState.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
@@ -115,15 +115,8 @@ fun NfdChip(
                 // v0.1.8: pil kaca (off) ikut "Besar blur" — dulu
                 // latarnya datar p.glassSoft tanpa Haze, jadi slider
                 // blur tidak pernah mengubah pil apa pun.
-                else if (hazeState != null) Modifier
-                    .hazeChild(state = hazeState) {
-                        blurRadius = lab.blurDpEfektif.dp
-                        backgroundColor = p.glassSoft
-                        noiseFactor = 0f
-                    }
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                else Modifier
-                    .background(p.glassSoft, RoundedCornerShape(999.dp))
+                // v0.1.12: opasitasnya juga ngikut "Opasitas kaca".
+                else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             )
             .clickable(onClick = onClick)
@@ -160,14 +153,15 @@ fun NfdField(
     Box(
         // v0.1.8: kolom input pil ikut "Besar blur" (Haze) seperti
         // pil kaca lainnya — dulu latarnya datar p.field.
+        // v0.1.12: opasitasnya juga ngikut "Opasitas kaca".
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                     blurRadius = lab.blurDpEfektif.dp
-                    backgroundColor = p.field
+                    backgroundColor = lab.scaledGlassAlpha(p.field)
                     noiseFactor = 0f
-                } else Modifier.background(p.field, RoundedCornerShape(999.dp))
+                } else Modifier.background(lab.scaledGlassAlpha(p.field), RoundedCornerShape(999.dp))
             )
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -262,7 +256,9 @@ fun StatusPill(status: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(p.glassSoft)
+            // v0.1.12: pil status ikut Glass Lab — dulu latarnya datar
+            // p.glassSoft tanpa Haze.
+            .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .padding(horizontal = 9.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
@@ -388,6 +384,7 @@ fun MessageBubble(
     onQuoteClick: (() -> Unit)? = null,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     if (sys) {
         Text(
             text = text,
@@ -410,10 +407,13 @@ fun MessageBubble(
     Box(
         modifier = modifier
             .fillMaxWidth(0.88f)
-            .background(
-                if (me) (if (highlighted) p.gold2.copy(alpha = 0.45f) else p.bubbleMe)
-                else p.bubbleThem,
-                shape,
+            .then(
+                // v0.1.12: bubble ikut Glass Lab (blur + opasitas) —
+                // dulu warnanya mentah dari palet tanpa Haze, jadi
+                // slider tidak pernah mengubah bubble. Sorot emas
+                // (highlight) tetap solid seperti sebelumnya.
+                if (highlighted) Modifier.background(p.gold2.copy(alpha = 0.45f), shape)
+                else Modifier.nfdGlass(shape, if (me) p.bubbleMe else p.bubbleThem)
             )
             .then(
                 when {
@@ -430,7 +430,8 @@ fun MessageBubble(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(p.glassSoft)
+                        // v0.1.12: kotak kutipan ikut "Opasitas kaca".
+                        .background(lab.scaledGlassAlpha(p.glassSoft))
                         .then(if (onQuoteClick != null) Modifier.clickable(onClick = onQuoteClick) else Modifier)
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {

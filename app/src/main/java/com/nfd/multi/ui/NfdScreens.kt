@@ -416,7 +416,22 @@ private fun Dock(
                                 // Digeser langsung kelihatan: isi di
                                 // balik dock makin buram/tajam.
                                 blurRadius = lab.bottomBlurDpEfektif.dp
-                                backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
+                                // v0.1.12: dock TIDAK BOLEH jadi putih
+                                // saat "Blur latar bawah" ke 0 (laporan
+                                // Bos). Saat blur kecil, backdrop tajam
+                                // di balik dock — selubung putih
+                                // NfdBackground — tembus dan dock
+                                // tercuci jadi putih. Di bawah 8 dp,
+                                // alpha tint dock naik sampai +0.15 di
+                                // 0 dp supaya dock tetap gelap/kaca.
+                                // Di >= 8 dp tidak berubah — tampilan
+                                // default v0.1.11 tetap.
+                                val washoutGuard = if (lab.bottomBlurDp < 8f) {
+                                    (8f - lab.bottomBlurDp) / 8f * 0.15f
+                                } else 0f
+                                backgroundColor = p.glass.copy(
+                                    alpha = (lab.glassAlpha + washoutGuard).coerceAtMost(0.95f),
+                                )
                                 noiseFactor = 0f
                             }
                     } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), RoundedCornerShape(999.dp))
@@ -745,7 +760,8 @@ private fun AgentCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(p.glassSoft)
+                        // v0.1.12: chip akun ikut Glass Lab.
+                        .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                         .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                         .padding(horizontal = 9.dp, vertical = 1.dp),
                 ) {
@@ -790,13 +806,14 @@ fun AccountDropdown(
     onSelected: (String) -> Unit,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(999.dp))
-                .background(p.field)
+                // v0.1.12: kolom dropdown ikut Glass Lab.
+                .nfdGlass(RoundedCornerShape(999.dp), p.field)
                 .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                 .clickable { expanded = true }
                 .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -814,7 +831,9 @@ fun AccountDropdown(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = p.glassStrong,
+            // v0.1.12: menu popup (window terpisah — Haze tidak bisa
+            // blur di sana), opasitasnya ikut "Opasitas kaca".
+            containerColor = lab.scaledGlassAlpha(p.glassStrong),
         ) {
             accounts.forEach { account ->
                 DropdownMenuItem(
@@ -1021,13 +1040,15 @@ private fun AkunPage(
 @Composable
 private fun ProxyDialog(onDismiss: () -> Unit) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     val context = LocalContext.current
     var host by remember { mutableStateOf(ProxyManager.savedHost(context)) }
     var port by remember { mutableStateOf(ProxyManager.savedPort(context)) }
     var enabled by remember { mutableStateOf(ProxyManager.isEnabled(context)) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
+        // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
+        containerColor = lab.scaledGlassAlpha(p.glassStrong),
         title = {
             Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -1129,6 +1150,7 @@ private fun GrupPage(
     searchQuery: String = "",
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     var showCreate by remember { mutableStateOf(false) }
     // Menu long-press kartu grup: Edit, Hapus, Tambah.
     var menuGroup by remember { mutableStateOf<LocalGroup?>(null) }
@@ -1232,7 +1254,8 @@ private fun GrupPage(
     deleteTarget?.let { group ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            containerColor = p.glassStrong,
+            // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
+            containerColor = lab.scaledGlassAlpha(p.glassStrong),
             title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink) },
             text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) },
             confirmButton = {
@@ -1354,7 +1377,8 @@ private fun GroupCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(p.glassSoft)
+                        // v0.1.12: chip status grup ikut Glass Lab.
+                        .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                         .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                         .padding(horizontal = 11.dp, vertical = 4.dp),
                 ) {
@@ -1421,8 +1445,8 @@ private fun MemberAvatarStack(members: List<MuseAccount>) {
                 modifier = Modifier
                     .offset(x = step * shown.size)
                     .size(size)
-                    .clip(CircleShape)
-                    .background(p.glassStrong)
+                    // v0.1.12: "+N" ikut Glass Lab.
+                    .nfdGlass(CircleShape, p.glassStrong)
                     .border(1.dp, p.edge, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1450,8 +1474,8 @@ private fun GroupFilterPill(
             .clip(RoundedCornerShape(999.dp))
             .then(
                 if (on) Modifier.background(p.btn)
-                else Modifier
-                    .background(p.glassSoft, RoundedCornerShape(999.dp))
+                // v0.1.12: pil filter (off) ikut Glass Lab.
+                else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             )
             .clickable(onClick = onClick)
@@ -1471,9 +1495,10 @@ private fun GroupFilterPill(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        if (on) p.btnInk.copy(alpha = 0.25f) else p.glassStrong,
-                        RoundedCornerShape(999.dp),
+                    .then(
+                        if (on) Modifier.background(p.btnInk.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+                        // v0.1.12: lencana jumlah (off) ikut Glass Lab.
+                        else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
                     )
                     .padding(horizontal = 6.dp, vertical = 1.dp),
                 contentAlignment = Alignment.Center,

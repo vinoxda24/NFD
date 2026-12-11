@@ -499,12 +499,18 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // walau scrim 100%: tanpa ini scrim opak menutup wallpaper
         // total dan blur jadi tidak kelihatan lagi. Ini wallpaper
         // Bos sendiri, bukan cahaya/glow tambahan.
+        // v0.1.12 (perintah Bos: background utama TAMBAHIN 50% +
+        // video contoh Muse Multi — background hangat tembus lewat
+        // kartu kaca): gema naik 0.20 -> 0.30 (+50% relatif), jadi
+        // background utama 50% lebih kuat/terlihat lewat semua kaca.
+        // Lapis cahaya/glow TETAP dihapus (perintah Bos v0.1.7) —
+        // yang dikuatkan hanya wallpaper-nya sendiri, bukan cahaya.
         if (wallpaper != null) {
             Image(
                 bitmap = wallpaper.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.20f,
+                alpha = 0.30f,
                 modifier = Modifier
                     .fillMaxSize()
                     .blur(wallpaperBlur),
@@ -598,3 +604,45 @@ fun GlassCard(
 
 /** Radius kartu kaca standar file desain (26dp untuk panel besar). */
 fun glassShape(radius: Dp = 22.dp): Shape = RoundedCornerShape(radius)
+
+/**
+ * v0.1.12: SEMUA permukaan kaca ngikutin Glass Lab — bukan cuma dock.
+ * Bukti video Bos: kartu/pil/bubble lain kelihatan datar, tidak berubah
+ * saat slider Lab Kaca digeser. Akarnya: banyak permukaan masih pakai
+ * warna kaca palet mentah (p.glassStrong/p.glassSoft/p.field) tanpa
+ * Haze dan tanpa membaca Lab Kaca sama sekali — hanya dock, top bar,
+ * dan GlassCard yang terhubung.
+ *
+ * Aturan baru: tiap permukaan kaca memakai salah satu dari dua ini —
+ * [Modifier.nfdGlass] (blur Haze + opasitas ngikut slider, untuk
+ * permukaan yang duduk langsung di atas background/konten) atau
+ * [GlassLab.scaledGlassAlpha] (opasitas ngikut slider saja, untuk
+ * permukaan yang bersarang di dalam kartu kaca lain atau dirender di
+ * window terpisah seperti dialog/menu — Haze tidak bisa blur di sana).
+ * Pada nilai slider default, hasilnya IDENTIK dengan sebelumnya.
+ */
+fun GlassLab.scaledGlassAlpha(base: Color): Color {
+    val factor = (glassAlpha / GlassLab.Default.glassAlpha).coerceIn(0f, 1.25f)
+    return base.copy(alpha = (base.alpha * factor).coerceIn(0f, 1f))
+}
+
+/** Permukaan kaca standar v0.1.12: blur "Besar blur" + tint yang
+ *  opasitasnya ngikut "Opasitas kaca". Tanpa Haze = tint saja. */
+@Composable
+fun Modifier.nfdGlass(shape: Shape, tint: Color): Modifier {
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
+    return then(
+        if (hazeState != null) {
+            Modifier
+                .clip(shape)
+                .hazeChild(state = hazeState) {
+                    blurRadius = lab.blurDpEfektif.dp
+                    backgroundColor = lab.scaledGlassAlpha(tint)
+                    noiseFactor = 0f
+                }
+        } else {
+            Modifier.background(lab.scaledGlassAlpha(tint), shape)
+        }
+    )
+}
