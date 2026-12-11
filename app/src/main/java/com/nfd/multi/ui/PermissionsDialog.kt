@@ -39,7 +39,7 @@ fun PermissionsOnboardingDialog(
         title = {
             Text(
                 "Izin aplikasi",
-                fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                 fontSize = 21.sp, color = p.ink,
             )
         },
@@ -47,7 +47,7 @@ fun PermissionsOnboardingDialog(
             Column {
                 Text(
                     "NFD butuh beberapa izin supaya rotasi, notifikasi, dan lampiran berjalan:",
-                    fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft, lineHeight = 22.sp,
+                    fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft, lineHeight = 22.sp,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 PermissionRow(
@@ -99,19 +99,19 @@ private fun PermissionRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp, color = p.ink,
             )
             Text(
                 text = desc,
-                fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
         if (granted) {
             Text(
                 text = "✓ Aktif",
-                fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp, color = p.ok,
             )
         } else {

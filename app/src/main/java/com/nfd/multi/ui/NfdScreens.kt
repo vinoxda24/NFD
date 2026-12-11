@@ -284,12 +284,12 @@ private fun TopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "N",
-                    fontFamily = Playfair, fontWeight = FontWeight.Bold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                     fontSize = 19.sp, color = p.ink,
                 )
                 Text(
                     text = "FD",
-                    fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontStyle = FontStyle.Italic,
                     fontSize = 19.sp, color = p.gold,
                 )
@@ -307,7 +307,7 @@ private fun TopBar(
                         ) {
                             Text(
                                 text = tab.label,
-                                fontFamily = Jost, fontWeight = FontWeight.Medium,
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
                                 fontSize = 15.sp,
                                 color = if (on) p.btnInk else p.inkSoft,
                             )
@@ -395,7 +395,7 @@ private fun Dock(
                     )
                     Text(
                         text = tab.label,
-                        fontFamily = Jost, fontSize = 11.sp,
+                        fontFamily = NeueEinstellung, fontSize = 11.sp,
                         color = if (on) p.btnInk else p.inkSoft,
                     )
                 }
@@ -456,15 +456,15 @@ private fun AgenPage(
             Column(modifier = Modifier.padding(22.dp)) {
                 SerifTitle("Agen ", "baru")
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("Nama agen", fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Text("Nama agen", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 NfdField(value = name, onValueChange = { if (it.length <= 24) name = it }, placeholder = "mis. Sinta")
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Peran", fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Text("Peran", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 NfdField(value = role, onValueChange = { if (it.length <= 32) role = it }, placeholder = "mis. Penulis rilis")
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Petakan ke akun", fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Text("Petakan ke akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 AccountDropdown(
                     accounts = accounts,
@@ -472,7 +472,7 @@ private fun AgenPage(
                     onSelected = { pickedAccount = it },
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Warna avatar", fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Text("Warna avatar", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AGENT_COLORS.forEach { hex ->
@@ -521,7 +521,7 @@ private fun AgenPage(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Agen baru langsung menyala dan muncul di Obrolan.",
-                        fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                        fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                     )
                 }
             }
@@ -533,7 +533,7 @@ private fun AgenPage(
     deleteTarget?.let { agent ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("Hapus agen ${agent.name}?", fontFamily = Playfair, fontWeight = FontWeight.SemiBold) },
+            title = { Text("Hapus agen ${agent.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold) },
             confirmButton = {
                 NfdButton(text = "Hapus", solid = true, onClick = {
                     onAgentsChanged(agents.filterNot { it.id == agent.id })
@@ -604,7 +604,7 @@ private fun AgentCard(
                     ) {
                         Text(
                             text = agent.name.take(2).uppercase(),
-                            fontFamily = Playfair, fontWeight = FontWeight.Bold,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                             fontSize = 17.sp, color = Color.White,
                         )
                     }
@@ -613,13 +613,13 @@ private fun AgentCard(
                 Column {
                     Text(
                         text = agent.name,
-                        fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                         fontSize = 17.sp, color = p.ink, lineHeight = 20.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = agent.role,
-                        fontFamily = Playfair, fontStyle = FontStyle.Italic,
+                        fontFamily = NeueEinstellung, fontStyle = FontStyle.Italic,
                         fontSize = 13.sp, color = p.inkSoft,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -627,7 +627,7 @@ private fun AgentCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Akun ", fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft)
+                Text("Akun ", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
@@ -637,7 +637,7 @@ private fun AgentCard(
                 ) {
                     Text(
                         text = agent.accountLabel.ifBlank { "—" },
-                        fontFamily = DmMono, fontSize = 12.sp, color = p.ink,
+                        fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -650,7 +650,7 @@ private fun AgentCard(
             ) {
                 Text(
                     text = if (agent.on) "Menyala" else "Mati",
-                    fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp, color = if (agent.on) p.ok else p.warn,
                 )
                 Switch(
@@ -690,12 +690,12 @@ fun AccountDropdown(
         ) {
             Text(
                 text = selectedLabel.ifBlank { "Pilih akun" },
-                fontFamily = Jost, fontSize = 15.sp,
+                fontFamily = NeueEinstellung, fontSize = 15.sp,
                 color = if (selectedLabel.isBlank()) p.inkSoft else p.ink,
                 modifier = Modifier.weight(1f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text("▾", fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft)
+            Text("▾", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft)
         }
         DropdownMenu(
             expanded = expanded,
@@ -707,7 +707,7 @@ fun AccountDropdown(
                     text = {
                         Text(
                             text = "${account.label} (${account.usageQuota?.planName?.ifBlank { "Muse" } ?: "Muse"})",
-                            fontFamily = Jost, color = p.ink,
+                            fontFamily = NeueEinstellung, color = p.ink,
                         )
                     },
                     onClick = { onSelected(account.label); expanded = false },
@@ -804,7 +804,7 @@ private fun AkunPage(
         if (shown.isEmpty()) {
             Text(
                 text = "Tidak ada akun yang cocok dengan filter ini.",
-                fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft,
+                fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
                 modifier = Modifier.padding(4.dp),
             )
         }
@@ -834,14 +834,14 @@ private fun AkunPage(
                         Spacer(modifier = Modifier.width(9.dp))
                         Text(
                             text = account.label,
-                            fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                             fontSize = 16.sp, color = p.ink,
                             modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = "Muse $plan",
-                            fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp, color = p.gold, letterSpacing = 0.5.sp,
                         )
                         Spacer(modifier = Modifier.width(9.dp))
@@ -855,7 +855,7 @@ private fun AkunPage(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = account.lastOpenedText,
-                            fontFamily = DmMono, fontSize = 12.sp, color = p.inkSoft,
+                            fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
                         )
                     }
                 }
@@ -911,18 +911,18 @@ private fun ProxyDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Proxy", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Proxy global untuk semua WebView akun.",
-                    fontFamily = Jost, fontSize = 14.sp, color = p.inkSoft,
+                    fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft,
                 )
                 NfdField(value = host, onValueChange = { host = it }, placeholder = "Host (mis. 127.0.0.1)")
                 NfdField(value = port, onValueChange = { port = it.filter { c -> c.isDigit() } }, placeholder = "Port (mis. 8080)")
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Aktifkan proxy", fontFamily = Jost, fontSize = 15.sp, color = p.ink, modifier = Modifier.weight(1f))
+                    Text("Aktifkan proxy", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink, modifier = Modifier.weight(1f))
                     Switch(
                         checked = enabled,
                         onCheckedChange = { enabled = it },
@@ -966,14 +966,14 @@ private fun QuotaRow(label: String, percent: Int?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
-            fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+            fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
             modifier = Modifier.width(78.dp),
         )
         QuotaBar(percent = percent ?: 0, modifier = Modifier.weight(1f))
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = if (percent == null) "—" else "$percent%",
-            fontFamily = DmMono, fontSize = 13.sp, color = p.ink,
+            fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink,
             modifier = Modifier.width(42.dp),
             textAlign = TextAlign.End,
         )
@@ -1033,7 +1033,7 @@ private fun GrupPage(
         if (visibleGroups.isEmpty()) {
             Text(
                 text = "Belum ada grup. Buat grup baru dari akun-akunmu.",
-                fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft,
+                fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
                 modifier = Modifier.padding(4.dp),
             )
         }
@@ -1097,8 +1097,8 @@ private fun GrupPage(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTarget = null },
             containerColor = p.glassStrong,
-            title = { Text("Hapus grup ${group.name}?", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink) },
-            text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft) },
+            title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink) },
+            text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) },
             confirmButton = {
                 NfdButton(text = "Hapus", solid = true, onClick = {
                     onDeleteGroup(group)
@@ -1166,14 +1166,14 @@ private fun GroupCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = group.name,
-                        fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                         fontSize = 22.sp, color = p.ink,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "$memberCount anggota · $mappedAgents agen terpetakan · " +
                             if (group.qaMode) "Mode Tanya Jawab aktif" else "Mode Tanya Jawab tersedia",
-                        fontFamily = Jost, fontSize = 14.sp, color = p.inkSoft,
+                        fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft,
                     )
                 }
                 Box(
@@ -1185,7 +1185,7 @@ private fun GroupCard(
                 ) {
                     Text(
                         text = if (relayRunning) "Rotasi jalan" else if (autoRunning) "Otomatis jalan" else "Aktif",
-                        fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp, color = p.ok,
                     )
                 }
@@ -1209,7 +1209,7 @@ private fun GroupCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Mode Tanya Jawab", fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                Text("Mode Tanya Jawab", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
                 Switch(
                     checked = group.qaMode,
                     onCheckedChange = { onSetQaMode(group, it) },
@@ -1225,7 +1225,7 @@ private fun GroupCard(
             Spacer(modifier = Modifier.height(12.dp))
             // Jalur kirim (realtime SKY wajib jalan — setTransportMode
             // merutekan sendGroupMessage ke Bridge/Realtime/WebView).
-            Text("Jalur kirim", fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+            Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
@@ -1242,14 +1242,14 @@ private fun GroupCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Putaran relay", fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                Text("Putaran relay", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NfdChip(text = "−", on = false, onClick = {
                         onSetRelayRounds((group.relayRounds - 1).coerceIn(1, 10))
                     })
                     Text(
                         text = "${group.relayRounds}×",
-                        fontFamily = DmMono, fontSize = 14.sp, color = p.ink,
+                        fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink,
                         modifier = Modifier.width(36.dp),
                         textAlign = TextAlign.Center,
                     )
@@ -1264,7 +1264,7 @@ private fun GroupCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Mode Otomatis", fontFamily = Jost, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
+                Text("Mode Otomatis", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
                 NfdButton(
                     text = if (autoRunning) "Berhenti Otomatis" else "Jalankan Otomatis",
                     onClick = { if (autoRunning) onStopAutoMode() else onStartAutoMode() },
@@ -1275,7 +1275,7 @@ private fun GroupCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = relayStatusText.ifBlank { "Rotasi berjalan…" },
-                        fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                        fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                         modifier = Modifier.weight(1f),
                     )
                     NfdButton(text = "Berhenti", onClick = onStopRelay)

@@ -55,7 +55,7 @@ fun NfdButton(
     ) {
         Text(
             text = text,
-            fontFamily = Jost,
+            fontFamily = NeueEinstellung,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
             color = if (solid) p.btnInk else p.ink,
@@ -87,7 +87,7 @@ fun NfdChip(
     ) {
         Text(
             text = text,
-            fontFamily = Jost,
+            fontFamily = NeueEinstellung,
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp,
             color = if (on) p.btnInk else p.ink,
@@ -116,7 +116,7 @@ fun NfdField(
             onValueChange = onValueChange,
             singleLine = singleLine,
             textStyle = TextStyle(
-                fontFamily = Jost, fontWeight = FontWeight.Normal,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.Normal,
                 fontSize = 15.sp, color = p.ink,
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -124,7 +124,7 @@ fun NfdField(
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft,
+                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
                     )
                 }
                 inner()
@@ -195,7 +195,7 @@ fun StatusPill(status: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = text,
-            fontFamily = Jost,
+            fontFamily = NeueEinstellung,
             fontWeight = FontWeight.SemiBold,
             fontSize = 11.sp,
             color = color,
@@ -218,7 +218,7 @@ fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
             Spacer(modifier = Modifier.width(14.dp))
             Text(
                 text = subtitle,
-                fontFamily = Jost,
+                fontFamily = NeueEinstellung,
                 fontSize = 15.sp,
                 color = p.inkSoft,
                 textAlign = TextAlign.End,
@@ -236,19 +236,19 @@ fun SerifTitle(before: String, gold: String, after: String = "") {
     androidx.compose.foundation.layout.Row {
         Text(
             text = before,
-            fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
             fontSize = 28.sp, color = p.ink,
         )
         Text(
             text = gold,
-            fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
             fontSize = 28.sp, color = p.gold,
         )
         if (after.isNotEmpty()) {
             Text(
                 text = after,
-                fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                 fontSize = 28.sp, color = p.ink,
             )
         }
@@ -269,7 +269,7 @@ fun MessageBubble(
     if (sys) {
         Text(
             text = text,
-            fontFamily = Playfair,
+            fontFamily = NeueEinstellung,
             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
             fontSize = 13.sp,
             color = p.inkSoft,
@@ -300,7 +300,7 @@ fun MessageBubble(
             if (from != null) {
                 Text(
                     text = from.uppercase(),
-                    fontFamily = Jost,
+                    fontFamily = NeueEinstellung,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
                     color = fromColor ?: p.inkSoft,
@@ -312,7 +312,7 @@ fun MessageBubble(
             }
             Text(
                 text = text,
-                fontFamily = Jost,
+                fontFamily = NeueEinstellung,
                 fontSize = 15.sp,
                 lineHeight = 23.sp,
                 color = p.ink,

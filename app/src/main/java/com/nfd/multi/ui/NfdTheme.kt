@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -229,22 +228,20 @@ val LocalGlassLab = compositionLocalOf<GlassLab> { GlassLab.Default }
 val NfdColors: NfdPalette
     @Composable get() = LocalNfdPalette.current
 
-// ---- Tipografi (file desain: Playfair Display serif + Jost + DM Mono) ----
-val Playfair = FontFamily(
-    Font(R.font.playfair_display_medium, FontWeight.Medium),
-    Font(R.font.playfair_display_medium_italic, FontWeight.Medium, FontStyle.Italic),
-    Font(R.font.playfair_display_semibold, FontWeight.SemiBold),
-    Font(R.font.playfair_display_semibold_italic, FontWeight.SemiBold, FontStyle.Italic),
-    Font(R.font.playfair_display_bold, FontWeight.Bold),
-)
-val Jost = FontFamily(
-    Font(R.font.jost_regular, FontWeight.Normal),
-    Font(R.font.jost_medium, FontWeight.Medium),
-    Font(R.font.jost_semibold, FontWeight.SemiBold),
-)
-val DmMono = FontFamily(
-    Font(R.font.dm_mono_regular, FontWeight.Normal),
-    Font(R.font.dm_mono_medium, FontWeight.Medium),
+// ---- Tipografi: SEMUA Neue Einstellung (font Bos, 9 weight) ----
+// Judul tebal = Bold/ExtraBold, isi = Regular/Medium, label kecil =
+// Light/Regular. Playfair Display, Jost, dan DM Mono dari desain
+// Baru 6 sudah diganti semua — tidak ada sisa.
+val NeueEinstellung = FontFamily(
+    Font(R.font.neue_einstellung_thin, FontWeight.Thin),
+    Font(R.font.neue_einstellung_extralight, FontWeight.ExtraLight),
+    Font(R.font.neue_einstellung_light, FontWeight.Light),
+    Font(R.font.neue_einstellung_regular, FontWeight.Normal),
+    Font(R.font.neue_einstellung_medium, FontWeight.Medium),
+    Font(R.font.neue_einstellung_semibold, FontWeight.SemiBold),
+    Font(R.font.neue_einstellung_bold, FontWeight.Bold),
+    Font(R.font.neue_einstellung_extrabold, FontWeight.ExtraBold),
+    Font(R.font.neue_einstellung_black, FontWeight.Black),
 )
 
 /** Pembungkus tema aplikasi: palet (terang/gelap ikut sistem) + Haze + Lab Kaca. */

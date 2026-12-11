@@ -244,7 +244,7 @@ fun AccountAvatar(
                 Text(
                     text = label.trim().take(2).uppercase(),
                     color = Color.White,
-                    fontFamily = Playfair,
+                    fontFamily = NeueEinstellung,
                     fontWeight = FontWeight.Bold,
                     fontSize = (size.value * 0.38f).sp
                 )

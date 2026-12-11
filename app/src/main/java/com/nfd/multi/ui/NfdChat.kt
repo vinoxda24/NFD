@@ -137,7 +137,7 @@ fun ObrolanPage(
                             ) {
                                 Text(
                                     text = agent.name.take(2).uppercase(),
-                                    fontFamily = Playfair, fontWeight = FontWeight.Bold,
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp, color = Color.White,
                                 )
                             }
@@ -146,12 +146,12 @@ fun ObrolanPage(
                                 Column {
                                     Text(
                                         text = agent.name,
-                                        fontFamily = Jost, fontWeight = FontWeight.Medium,
+                                        fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
                                         fontSize = 15.sp, color = p.ink,
                                     )
                                     Text(
                                         text = agent.role,
-                                        fontFamily = Jost, fontSize = 12.sp, color = p.inkSoft,
+                                        fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
                                     )
                                 }
                             }
@@ -344,7 +344,7 @@ fun AktivitasPage(
                     ) {
                         Text(
                             text = "${point.count}",
-                            fontFamily = DmMono, fontSize = 12.sp, color = p.ink,
+                            fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.ink,
                         )
                         Spacer(modifier = Modifier.height(7.dp))
                         Box(
@@ -359,7 +359,7 @@ fun AktivitasPage(
                         Spacer(modifier = Modifier.height(7.dp))
                         Text(
                             text = point.dayLabel,
-                            fontFamily = Jost, fontWeight = FontWeight.Medium,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
                             fontSize = 12.sp, color = p.inkSoft,
                         )
                     }
@@ -372,7 +372,7 @@ fun AktivitasPage(
                 Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp)) {
                     Text(
                         text = "Sesi",
-                        fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                         fontSize = 20.sp, color = p.ink,
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -394,7 +394,7 @@ fun AktivitasPage(
                 if (feedItems.isEmpty()) {
                     Text(
                         text = "Belum ada kejadian.",
-                        fontFamily = Jost, fontSize = 15.sp, color = p.inkSoft,
+                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
                         modifier = Modifier.padding(vertical = 13.dp),
                     )
                 }
@@ -406,7 +406,7 @@ fun AktivitasPage(
                     ) {
                         Text(
                             text = item.time,
-                            fontFamily = DmMono, fontSize = 12.sp, color = p.gold,
+                            fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.gold,
                             modifier = Modifier.width(44.dp),
                         )
                         Spacer(modifier = Modifier.width(14.dp))
@@ -414,12 +414,12 @@ fun AktivitasPage(
                             Row {
                                 Text(
                                     text = item.who,
-                                    fontFamily = Jost, fontWeight = FontWeight.SemiBold,
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp, color = p.ink,
                                 )
                                 Text(
                                     text = " ${item.text}",
-                                    fontFamily = Jost, fontSize = 15.sp, color = p.ink,
+                                    fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
                                     lineHeight = 22.sp,
                                 )
                             }
@@ -520,16 +520,16 @@ fun NfdGroupChat(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = group.name,
-                    fontFamily = Playfair, fontWeight = FontWeight.SemiBold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = 22.sp, color = p.ink,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${group.memberIds.size} anggota · ${if (group.qaMode) "Mode Tanya Jawab aktif" else "Mode Tanya Jawab mati"}",
-                    fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                 )
             }
-            Text("Tanya Jawab", fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft)
+            Text("Tanya Jawab", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
             Spacer(modifier = Modifier.width(8.dp))
             Switch(
                 checked = group.qaMode,
@@ -552,7 +552,7 @@ fun NfdGroupChat(
             ) {
                 Text(
                     text = relayStatusText.ifBlank { "Rotasi berjalan…" },
-                    fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                     modifier = Modifier.weight(1f),
                 )
                 NfdButton(text = "Berhenti", onClick = onStopRelay)
@@ -636,13 +636,13 @@ fun NfdGroupChat(
                 onDismissRequest = { msgMenu = null },
                 containerColor = p.glassStrong,
                 title = {
-                    Text("Pesan", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                    Text("Pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "Salin",
-                            fontFamily = Jost, fontSize = 16.sp, color = p.ink,
+                            fontFamily = NeueEinstellung, fontSize = 16.sp, color = p.ink,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -655,7 +655,7 @@ fun NfdGroupChat(
                         if (msg.senderId == "user") {
                             Text(
                                 text = "Edit pesan",
-                                fontFamily = Jost, fontSize = 16.sp, color = p.ink,
+                                fontFamily = NeueEinstellung, fontSize = 16.sp, color = p.ink,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
@@ -678,7 +678,7 @@ fun NfdGroupChat(
                 onDismissRequest = { editMsg = null },
                 containerColor = p.glassStrong,
                 title = {
-                    Text("Edit pesan", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                    Text("Edit pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
                 },
                 text = {
                     NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan")
@@ -715,13 +715,13 @@ fun AddAccountDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Tambah akun", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Tambah akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             Column {
                 NfdField(value = label, onValueChange = { if (it.length <= 24) label = it }, placeholder = "Nama akun")
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Warna aksen", fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft)
+                Text("Warna aksen", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccentPreset.entries.forEach { preset ->
@@ -766,7 +766,7 @@ fun GroupMenuDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text(group.name, fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -774,7 +774,7 @@ fun GroupMenuDialog(
                 listOf("Edit grup" to onEdit, "Hapus grup" to onDelete, "Tambah grup" to onAdd).forEach { (label, action) ->
                     Text(
                         text = label,
-                        fontFamily = Jost, fontSize = 16.sp,
+                        fontFamily = NeueEinstellung, fontSize = 16.sp,
                         color = if (label == "Hapus grup") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -802,7 +802,7 @@ fun RenameGroupDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Edit grup", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Edit grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             NfdField(value = name, onValueChange = { if (it.length <= 32) name = it }, placeholder = "Nama grup")
@@ -832,7 +832,7 @@ fun AgentMenuDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text(agent.name, fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text(agent.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -840,7 +840,7 @@ fun AgentMenuDialog(
                 listOf("Edit agen" to onEdit, "Hapus agen" to onDelete, "Tambah agen" to onAdd).forEach { (label, action) ->
                     Text(
                         text = label,
-                        fontFamily = Jost, fontSize = 16.sp,
+                        fontFamily = NeueEinstellung, fontSize = 16.sp,
                         color = if (label == "Hapus agen") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -870,7 +870,7 @@ fun AccountMenuDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text(account.label, fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text(account.label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -878,7 +878,7 @@ fun AccountMenuDialog(
                 listOf("Ganti nama" to onRename, "Hapus akun" to onDelete, "Tambah akun" to onAdd, "Reset sesi" to onReset).forEach { (label, action) ->
                     Text(
                         text = label,
-                        fontFamily = Jost, fontSize = 16.sp,
+                        fontFamily = NeueEinstellung, fontSize = 16.sp,
                         color = if (label == "Hapus akun") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -906,7 +906,7 @@ fun RenameAccountDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Ganti nama", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Ganti nama", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             NfdField(value = label, onValueChange = { if (it.length <= 24) label = it }, placeholder = "Nama akun")
@@ -936,7 +936,7 @@ fun CreateGroupDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Buat grup", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Buat grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
         },
         text = {
             Column(
@@ -944,7 +944,7 @@ fun CreateGroupDialog(
             ) {
                 NfdField(value = name, onValueChange = { if (it.length <= 32) name = it }, placeholder = "Nama grup")
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Anggota", fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft)
+                Text("Anggota", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft)
                 accounts.forEach { account ->
                     val checked = account.id in selected
                     Row(
@@ -969,7 +969,7 @@ fun CreateGroupDialog(
                         )
                         Text(
                             text = account.label,
-                            fontFamily = Jost, fontSize = 15.sp, color = p.ink,
+                            fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
                         )
                     }
                 }
@@ -1026,13 +1026,13 @@ private fun StatCard(num: String, numSmall: String, label: String, modifier: Mod
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = num,
-                    fontFamily = Playfair, fontWeight = FontWeight.Bold,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                     fontSize = 30.sp, color = p.ink, lineHeight = 30.sp,
                 )
                 if (numSmall.isNotEmpty()) {
                     Text(
                         text = numSmall,
-                        fontFamily = Playfair, fontWeight = FontWeight.Medium,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
                         fontSize = 16.sp, color = p.inkSoft,
                     )
                 }
@@ -1040,7 +1040,7 @@ private fun StatCard(num: String, numSmall: String, label: String, modifier: Mod
             Spacer(modifier = Modifier.height(7.dp))
             Text(
                 text = label,
-                fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                 letterSpacing = 0.5.sp,
             )
         }
@@ -1057,8 +1057,8 @@ private fun SessionRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, fontFamily = Jost, fontSize = 14.sp, color = p.inkSoft)
-        Text(text = value, fontFamily = DmMono, fontSize = 13.sp, color = p.ink)
+        Text(text = label, fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft)
+        Text(text = value, fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink)
     }
 }
 
@@ -1097,7 +1097,7 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("Lab Kaca", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                Text("Lab Kaca", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
                 GlassLabSlider(
                     label = "Besar blur",
                     valueText = "${lab.blurDp.toInt()} dp",
@@ -1128,7 +1128,7 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                 )
                 Text(
                     text = "Scrim tebal + kaca pekat = teks tetap terbaca walau wallpaper tembus samar.",
-                    fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Row(
@@ -1163,8 +1163,8 @@ private fun GlassLabSlider(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(text = label, fontFamily = Jost, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-            Text(text = valueText, fontFamily = DmMono, fontSize = 13.sp, color = p.gold)
+            Text(text = label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
+            Text(text = valueText, fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.gold)
         }
         Slider(
             value = value,
