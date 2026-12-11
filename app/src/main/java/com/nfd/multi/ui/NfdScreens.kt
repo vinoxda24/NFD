@@ -570,8 +570,8 @@ private fun AgenPage(
                 }
             }
         }
-        // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(96.dp))
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
+        Spacer(modifier = Modifier.height(150.dp))
     }
 
     deleteTarget?.let { agent ->
@@ -905,8 +905,8 @@ private fun AkunPage(
                 }
             }
         }
-        // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(96.dp))
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
+        Spacer(modifier = Modifier.height(150.dp))
     }
 
     if (showAdd) {
@@ -1107,8 +1107,8 @@ private fun GrupPage(
                 onStopRelay = onStopRelay,
             )
         }
-        // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(96.dp))
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
+        Spacer(modifier = Modifier.height(150.dp))
     }
 
     if (showCreate) {

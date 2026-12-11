@@ -101,11 +101,11 @@ fun ObrolanPage(
     } ?: emptyList()
 
     Column(
-        // Ruang di bawah dock kaca melayang (setinggi dock + jarak
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — setinggi dock + jarak
         // aman): composer di dasar kartu tidak boleh ketutup dock.
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = 96.dp),
+            .padding(bottom = 150.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionHead(
@@ -445,8 +445,8 @@ fun AktivitasPage(
                 }
             }
         }
-        // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(96.dp))
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
+        Spacer(modifier = Modifier.height(150.dp))
     }
 }
 
