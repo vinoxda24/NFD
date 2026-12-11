@@ -205,7 +205,7 @@ fun StatusPill(status: String, modifier: Modifier = Modifier) {
 
 /** Judul halaman (file: .view-head h2 + p). */
 @Composable
-fun SectionHead(title: @Composable () -> Unit, subtitle: String) {
+fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
     val p = NfdColors
     Row(
         modifier = Modifier
@@ -214,15 +214,17 @@ fun SectionHead(title: @Composable () -> Unit, subtitle: String) {
         verticalAlignment = Alignment.Bottom,
     ) {
         Box(modifier = Modifier.weight(1f)) { title() }
-        Spacer(modifier = Modifier.width(14.dp))
-        Text(
-            text = subtitle,
-            fontFamily = Jost,
-            fontSize = 15.sp,
-            color = p.inkSoft,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
-        )
+        if (subtitle.isNotBlank()) {
+            Spacer(modifier = Modifier.width(14.dp))
+            Text(
+                text = subtitle,
+                fontFamily = Jost,
+                fontSize = 15.sp,
+                color = p.inkSoft,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

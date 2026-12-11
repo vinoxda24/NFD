@@ -430,7 +430,6 @@ private fun AgenPage(
     ) {
         SectionHead(
             title = { SerifTitle("Agen ", "pilihanmu") },
-            subtitle = "Tambah tanpa batas — nama, peran, warna, dan akun petanya bebas kamu tentukan.",
         )
         // Kartu agen, 2 kolom.
         agents.chunked(2).forEach { row ->
