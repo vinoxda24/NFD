@@ -271,22 +271,18 @@ fun NfdTheme(content: @Composable () -> Unit) {
     val lab = GlassLabState.current
     val palette = if (lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val dyn = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        // v0.1.3: pil solid (tombol, chip terpilih, lingkaran tab
-        // aktif) JANGAN pakai lavender pucat — di tema gelap,
-        // dyn.primary itu pastel terang (tone 80). Pakai primary
-        // skema terang (tone 40) sebagai aksen KUAT + onPrimary-nya
-        // supaya teks tetap kontras terbaca. gold/gold2 tetap pakai
-        // dyn.primary (aksen teks/border, pastel tidak masalah).
-        val dynStrong = dynamicLightColorScheme(context)
-        // v0.1.3 JANGAN PINK (aturan keras Bos): bila aksen dinamis
-        // jatuh di keluarga merah/merah muda, fallback ke emas tema
-        // Kaca Elegan — tidak ada warna pink di app.
+        // v0.1.4: aksen/pil/tombol/lingkaran tab aktif KEMBALI ke
+        // v0.1.2 (commit 4a38f75) — dyn.primary/dyn.onPrimary dari
+        // skema dinamis sistem, persis warna yang Bos bilang benar.
+        // Perubahan v0.1.3 (primary skema terang tone 40) dibatalkan:
+        // itu yang bikin aksen jadi lavender. Pink-guard v0.1.3
+        // TETAP: bila aksen dinamis jatuh di keluarga merah/merah
+        // muda, fallback ke emas tema Kaca Elegan — tidak ada pink.
         val accent = if (isPinkish(dyn.primary)) basePalette.gold else dyn.primary
-        val accentStrong = if (isPinkish(dynStrong.primary)) basePalette.btn else dynStrong.primary
-        val accentStrongInk = if (isPinkish(dynStrong.primary)) basePalette.btnInk else dynStrong.onPrimary
+        val accentInk = if (isPinkish(dyn.primary)) basePalette.btnInk else dyn.onPrimary
         basePalette.copy(
-            btn = accentStrong,
-            btnInk = accentStrongInk,
+            btn = accent,
+            btnInk = accentInk,
             gold = accent,
             gold2 = accent,
         )
