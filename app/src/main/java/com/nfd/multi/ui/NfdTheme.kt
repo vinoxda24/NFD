@@ -1,5 +1,6 @@
 package com.nfd.multi.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -44,6 +45,7 @@ import com.nfd.multi.R
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
+import kotlinx.coroutines.delay
 
 // ======================================================================
 // TEMA — Kaca Elegan (file desain Baru 6).
@@ -122,10 +124,10 @@ object NfdThemes {
             bgStart = Color(0xFFF6F1E7),
             bgMid = Color(0xFFEFE7DA),
             bgEnd = Color(0xFFE9DFD2),
-            glow1 = Color(0xFFF6C9B8).copy(alpha = 0.40f),
-            glow2 = Color(0xFFBCD8C0).copy(alpha = 0.36f),
-            glow3 = Color(0xFFEED9A4).copy(alpha = 0.32f),
-            glow4 = Color(0xFFD5C8EC).copy(alpha = 0.28f),
+            glow1 = Color(0xFFF6C9B8).copy(alpha = 0.65f),
+            glow2 = Color(0xFFBCD8C0).copy(alpha = 0.60f),
+            glow3 = Color(0xFFEED9A4).copy(alpha = 0.58f),
+            glow4 = Color(0xFFD5C8EC).copy(alpha = 0.55f),
         ),
         dark = NfdPalette(
             ink = Color(0xFFF0E9DC),
@@ -152,10 +154,10 @@ object NfdThemes {
             bgStart = Color(0xFF1B1723),
             bgMid = Color(0xFF16131D),
             bgEnd = Color(0xFF100E16),
-            glow1 = Color(0xFF7A4254).copy(alpha = 0.28f),
-            glow2 = Color(0xFF274B4A).copy(alpha = 0.30f),
-            glow3 = Color(0xFF6E5426).copy(alpha = 0.24f),
-            glow4 = Color(0xFF46386E).copy(alpha = 0.26f),
+            glow1 = Color(0xFFE8A94F).copy(alpha = 0.70f),
+            glow2 = Color(0xFFD97B5F).copy(alpha = 0.62f),
+            glow3 = Color(0xFF9DBE8F).copy(alpha = 0.58f),
+            glow4 = Color(0xFF8F7FD0).copy(alpha = 0.55f),
         ),
     )
 
@@ -173,14 +175,14 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 data class GlassLab(
     val blurDp: Float = 20f, // 0..40 — besar blur kaca + artwork
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
-    val glowAlpha: Float = 0.5f, // 0..1 — intensitas glow artwork
-    val scrimAlpha: Float = 0.62f, // 0.30..0.85 — ketebalan scrim gelap
+    val glowAlpha: Float = 0.75f, // 0..1 — intensitas glow artwork
+    val scrimAlpha: Float = 0.42f, // 0.30..0.85 — ketebalan scrim gelap
 ) {
     companion object { val Default = GlassLab() }
 }
 
 private const val GLASS_LAB_PREFS = "nfd_prefs"
-private const val GLASS_LAB_KEY = "glass_lab"
+private const val GLASS_LAB_KEY = "glass_lab_v2"
 
 object GlassLabStore {
     fun load(context: android.content.Context): GlassLab {
@@ -279,14 +281,14 @@ fun NfdTheme(content: @Composable () -> Unit) {
  * Background Salt Player ("dark flowing light") di balik kartu kaca:
  * 3 lapis artwork berputar berlawanan arah (lapis 1 +360°/100 dtk,
  * lapis 2 -360°/70 dtk, lapis 3 -360°/40 dtk, LinearInterpolator),
- * saturasi 2.5x, blur 25, afterimage alpha ~0.25, di atas wallpaper
- * HP yang tembus SAMAR (window translusen) + scrim gelap TEBAL.
- * Pelajaran M use v0.1.7 semalam: scrim 0.20 terlalu tembus sampai
- * mengganggu — NFD pakai scrim tebal (default 0.62) + kaca pekat
- * (0.72) + glow kecil/redup, supaya teks tetap terbaca. Wallpaper
- * hanya aksen samar di belakang, bukan tembus banget.
- * Tidak ada lagi persegi gradasi opak: latar dasar dibiarkan
- * transparan sampai ke wallpaper.
+ * saturasi 2.5x, blur 20, artwork berganti tiap 24 dtk + crossfade
+ * 500ms, di atas wallpaper HP yang tembus SAMAR (window translusen)
+ * + scrim gelap 0.42. Pelajaran M use v0.1.7 semalam: scrim 0.20
+ * terlalu tembus sampai mengganggu — NFD pakai scrim 0.42 + kaca
+ * pekat (0.72) + glow hangat terang, supaya cahaya kelihatan DAN
+ * teks tetap terbaca. Wallpaper hanya aksen samar di belakang,
+ * bukan tembus banget. Tidak ada lagi persegi gradasi opak: latar
+ * dasar dibiarkan transparan sampai ke wallpaper.
  */
 @Composable
 fun NfdBackground(modifier: Modifier = Modifier) {
@@ -308,6 +310,28 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(40_000, easing = LinearEasing)),
         label = "salt3",
     )
+    // Artwork berganti tiap 24 detik + crossfade 500ms (teknik Salt
+    // saat album berganti): palet A/B saling bertukar dominasi warna.
+    var artB by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(24_000)
+            artB = !artB
+        }
+    }
+    // Perbaikan v0.1.1: alpha lapis lama 0.25 x glowAlpha 0.5, dikali
+    // alpha warna 0.24-0.30, lalu ketutup scrim 0.62 — efektif ~1%,
+    // makanya background kelihatan hitam polos di video Bos. Sekarang
+    // lapis 0.85 x glowAlpha (default 0.75) + warna artwork terang
+    // (emas hangat tema Kaca Elegan) + scrim 0.42: cahaya berputar
+    // benar-benar terlihat, teks tetap terbaca (kaca 0.72).
+    val layerAlpha = 0.85f * lab.glowAlpha
+    val l1a by animateColorAsState(if (artB) p.glow2 else p.glow1, tween(500), label = "art1a")
+    val l1b by animateColorAsState(if (artB) p.glow1 else p.glow3, tween(500), label = "art1b")
+    val l2a by animateColorAsState(if (artB) p.glow4 else p.glow2, tween(500), label = "art2a")
+    val l2b by animateColorAsState(if (artB) p.glow3 else p.glow4, tween(500), label = "art2b")
+    val l3a by animateColorAsState(if (artB) p.glow1 else p.glow3, tween(500), label = "art3a")
+    val l3b by animateColorAsState(if (artB) p.glow2 else p.glow1, tween(500), label = "art3b")
     // Saturasi 2,5x (teknik Salt) diterapkan ke warna cahaya di
     // SaltLayer — graphicsLayer Compose tidak punya colorFilter.
     Box(modifier = modifier.fillMaxSize()) {
@@ -317,9 +341,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .blur(lab.blurDp.dp),
         ) {
-            SaltLayer(angle = angle1, colors = listOf(p.glow1, p.glow3), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = 0.25f * lab.glowAlpha)
-            SaltLayer(angle = angle2, colors = listOf(p.glow2, p.glow4), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = 0.25f * lab.glowAlpha)
-            SaltLayer(angle = angle3, colors = listOf(p.glow3, p.glow1), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = 0.25f * lab.glowAlpha)
+            SaltLayer(angle = angle1, colors = listOf(l1a, l1b), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = layerAlpha)
+            SaltLayer(angle = angle2, colors = listOf(l2a, l2b), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = layerAlpha)
+            SaltLayer(angle = angle3, colors = listOf(l3a, l3b), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = layerAlpha)
         }
         // Scrim tebal — keterbacaan nomor satu.
         Box(
