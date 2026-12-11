@@ -1,20 +1,11 @@
 package com.nfd.multi.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -30,13 +21,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Typography
@@ -180,16 +168,21 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
 /** Lab Kaca (seperti Velix): pengaturan efek kaca + background. */
 data class GlassLab(
-    val blurDp: Float = 25f, // 0..40 — besar blur kaca + artwork (Salt: 25)
+    val blurDp: Float = 25f, // 0..40 — besar blur kaca (Haze kartu/dock)
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
-    val glowAlpha: Float = 0.75f, // 0..1 — intensitas lapis blur latar netral (dulu glow artwork; v0.1.4 glow warna dibuang)
+    // v0.1.7: lapis cahaya latar DIHAPUS (perintah Bos) — field
+    // dipertahankan agar prefs lama tetap terbaca; slider "Blur
+    // latar" saat ini tidak mengubah apa pun di background.
+    val glowAlpha: Float = 0.75f, // 0..1 — (tidak terpakai sejak v0.1.7)
     val scrimAlpha: Float = 0.60f, // 0..1 — ketebalan scrim gelap
     // v0.1.6: rentang diperlebar 0..1 (dulu 0.30..0.85 — 100% tidak
     // pernah tercapai) + default dinaikkan 0.42 -> 0.60 supaya
     // background lebih gelap dan teks lebih terbaca di semua halaman.
     /** v0.1.6: "Blur latar bawah" — blur lapis latar di area bawah
-     *  layar (di belakang dock), TERPISAH dari "Blur latar"
-     *  (glowAlpha = intensitas lapis blur umum). 0..40 dp. */
+     *  layar (di belakang dock). v0.1.7: lapisnya DIHAPUS bersama
+     *  cahaya latar; field dipertahankan agar prefs lama tetap
+     *  terbaca; slider "Blur latar bawah" saat ini tidak mengubah
+     *  apa pun di background. 0..40 dp. */
     val bottomBlurDp: Float = 16f,
     /** Tema Warna Dinamis ala Salt: aksen ngikut warna sistem
      *  (Material You, Android 12+). Default menyala di 12+, mati
@@ -346,154 +339,49 @@ fun NfdTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Background Salt Player ("dark flowing light") di balik kartu kaca:
- * 3 lapis artwork berputar berlawanan arah (lapis 1 +360°/100 dtk,
- * lapis 2 -360°/70 dtk, lapis 3 -360°/40 dtk, LinearInterpolator),
- * saturasi 2.5x, blur 20, artwork berganti tiap 24 dtk + crossfade
- * 500ms, di atas wallpaper HP yang tembus SAMAR (window translusen)
- * + scrim gelap 0.42. Pelajaran M use v0.1.7 semalam: scrim 0.20
- * terlalu tembus sampai mengganggu — NFD pakai scrim 0.42 + kaca
- * pekat (0.72) + glow hangat terang, supaya cahaya kelihatan DAN
- * teks tetap terbaca. Wallpaper hanya aksen samar di belakang,
- * bukan tembus banget. Tidak ada lagi persegi gradasi opak: latar
- * dasar dibiarkan transparan sampai ke wallpaper.
+ * Background kaca + blur di balik kartu kaca (v0.1.7: CAHAYA
+ * DIHAPUS TOTAL, perintah Bos). Dulu ada 3 lapis cahaya radial
+ * Salt yang berputar + pita cahaya di bawah (blur netral putih/
+ * abu-abu) — semuanya dibuang, tidak ada lagi titik cahaya/glow
+ * di background. Yang tersisa: wallpaper HP yang tembus SAMAR
+ * (window translusen + blurBehindRadius 80 di MainActivity) +
+ * scrim gelap + selubung kaca milky translusen yang DIPERKUAT
+ * (v0.1.7) supaya kesan kaca buram merata di seluruh layar —
+ * bukan gelap polos. Kaca + blur saja, tanpa cahaya apa pun;
+ * teks tetap terbaca karena scrim gelap.
  */
 @Composable
 fun NfdBackground(modifier: Modifier = Modifier) {
     val p = NfdColors
     val lab = LocalGlassLab.current
-    val transition = rememberInfiniteTransition(label = "salt")
-    val angle1 by transition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(100_000, easing = LinearEasing)),
-        label = "salt1",
-    )
-    val angle2 by transition.animateFloat(
-        initialValue = 0f, targetValue = -360f,
-        animationSpec = infiniteRepeatable(tween(70_000, easing = LinearEasing)),
-        label = "salt2",
-    )
-    val angle3 by transition.animateFloat(
-        initialValue = 0f, targetValue = -360f,
-        animationSpec = infiniteRepeatable(tween(40_000, easing = LinearEasing)),
-        label = "salt3",
-    )
-    // v0.1.4: GLOW WARNA DIBUANG TOTAL, diganti BLUR saja (perintah
-    // Bos — background v0.1.3 jadi coklat kekuningan karena glow
-    // emas). Tidak ada lagi gradien warna/glow di background: 3
-    // lapis Salt kini bentuk blur NETRAL (putih/abu-abu samar, tanpa
-    // hue) yang berputar pelan + blur kuat, di atas wallpaper
-    // (jendela translusen + blurBehindRadius di MainActivity) —
-    // gelap + blur, tanpa kuning/pelangi/pink/lavender. Kartu kaca
-    // tetap di atas background blur ini. Slider "Blur latar" di Lab
-    // Kaca mengatur intensitas lapis blur ini (field glowAlpha
-    // dipakai ulang, format prefs tidak berubah).
-    val layerAlpha = 0.85f * lab.glowAlpha
-    // v0.1.6: SKALA "Blur latar" DIPERBAIKI ("masa segitu udah
-    // full") — dulu warna lapis netral cuma alpha 0.15/0.12 tetap,
-    // jadi di 100% pun efeknya cuma ~0.13 dan terasa lemah. Kini
-    // alpha warna ikut membesar bersama glowAlpha: 0% = tidak ada,
-    // 50% ~ 0.12, 75% ~ 0.25, 100% ~ 0.43 — tengah terasa bedanya,
-    // 100% benar-benar penuh (blur maksimal yang kuat). Pita blur
-    // bawah ikut skala yang sama karena satu lapis latar.
-    val neutralA = Color.White.copy(alpha = 0.08f + 0.42f * lab.glowAlpha)
-    val neutralB = Color(0xFF9AA0A8).copy(alpha = 0.06f + 0.34f * lab.glowAlpha)
     Box(modifier = modifier.fillMaxSize()) {
-        // Lapis blur netral (di atas wallpaper, di bawah scrim).
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(lab.blurDp.dp),
-        ) {
-            SaltLayer(angle = angle1, colors = listOf(neutralA, neutralB), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = layerAlpha)
-            SaltLayer(angle = angle2, colors = listOf(neutralB, neutralA), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = layerAlpha)
-            SaltLayer(angle = angle3, colors = listOf(neutralA, neutralB), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = layerAlpha)
-        }
-        // v0.1.6: LAPIS BLUR LATAR BAWAH — pita blur netral di area
-        // bawah layar (di belakang dock), blur-nya diatur slider
-        // "Blur latar bawah" di Lab Kaca (field bottomBlurDp),
-        // TERPISAH dari blur umum (blurDp) dan intensitas latar
-        // (glowAlpha). Makin besar nilainya, makin lembut/melebar
-        // cahaya latar di belakang dock; 0 = pita tajam.
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(240.dp)
-                .blur(lab.bottomBlurDp.dp),
-        ) {
-            SaltLayer(angle = 0f, colors = listOf(neutralA, neutralB), centerX = 0.5f, centerY = 1.15f, radiusFrac = 0.75f, alpha = layerAlpha)
-        }
-        // Scrim tebal — keterbacaan nomor satu.
+        // Scrim gelap — keterbacaan nomor satu.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(p.bgEnd.copy(alpha = lab.scrimAlpha)),
         )
-        // v0.1.6: BACKGROUND JADI KACA (frosted glass, perintah Bos)
-        // — selubung kaca milky translusen di atas scrim: permukaan
-        // kaca buram di atas wallpaper, seperti kartu kaca. Blur
-        // NYATA-nya sudah ada: wallpaper di-blur window
-        // (blurBehindRadius di MainActivity) + lapis Salt di-blur
-        // blurDp; selubung ini yang memberi kesan kaca buram.
-        // Wallpaper tetap tembus samar di balik kaca, teks tetap
-        // terbaca karena scrim gelap di bawah selubung ini.
+        // v0.1.7 (koreksi): SELUBUNG KACA DIPERKUAT supaya background
+        // utama benar-benar kelihatan seperti kaca buram yang MERATA
+        // di seluruh layar — bukan gelap polos. Selubung milky ini
+        // yang memberi kesan frosted glass yang konsisten di mana
+        // pun (termasuk area wallpaper gelap), tanpa cahaya/glow.
+        // Blur NYATA-nya dari window (blurBehindRadius di
+        // MainActivity); wallpaper tetap tembus samar di balik kaca.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.08f),
-                            Color.White.copy(alpha = 0.03f),
-                            Color.White.copy(alpha = 0.06f),
+                            Color.White.copy(alpha = 0.16f),
+                            Color.White.copy(alpha = 0.12f),
+                            Color.White.copy(alpha = 0.15f),
                         ),
                     ),
                 ),
         )
     }
-}
-
-/** Satu lapis artwork Salt: cahaya radial lembut yang berputar pelan. */
-@Composable
-private fun SaltLayer(
-    angle: Float,
-    colors: List<Color>,
-    centerX: Float,
-    centerY: Float,
-    radiusFrac: Float,
-    alpha: Float,
-) {
-    Canvas(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                rotationZ = angle
-                scaleX = 1.6f
-                scaleY = 1.6f
-                this.alpha = alpha
-            },
-    ) {
-        val w = size.width
-        val h = size.height
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = colors.map { it.saturated() } + Color.Transparent,
-                center = Offset(w * centerX, h * centerY),
-                radius = w * radiusFrac,
-            ),
-            center = Offset(w * centerX, h * centerY),
-            radius = w * radiusFrac,
-        )
-    }
-}
-
-/** Saturasi warna 2,5x (teknik Salt Player) via HSV. */
-private fun Color.saturated(factor: Float = 2.5f): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(toArgb(), hsv)
-    hsv[1] = (hsv[1] * factor).coerceIn(0f, 1f)
-    return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
 /**
