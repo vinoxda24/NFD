@@ -22,14 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -241,19 +238,20 @@ fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
     }
 }
 
-/** Judul serif dengan kata emas miring (file: h2 em). */
+/** Judul halaman: satu font + satu warna (file: h2 em). */
+// v0.1.5 (perintah Bos, koreksi): kata aksen ("pilihanmu", "akun",
+// "agen", "broadcast") yang dulu miring serif warna lavender
+// DIHAPUS — judul jadi satu font dan satu warna yang sama
+// (Neue Einstellung, tidak serif, tidak miring, tidak lavender).
+// Tetap SATU Text (AnnotatedString) supaya judul tidak pernah
+// terpotong di tengah kata (perbaikan v0.1.1).
 @Composable
 fun SerifTitle(before: String, gold: String, after: String = "") {
     val p = NfdColors
-    // v0.1.1: SATU Text (AnnotatedString) supaya judul tidak pernah
-    // terpotong di tengah kata — dulu Row 3 Text, "broadcast" bisa
-    // wrap jadi "broadca st" saat lebar dijepit SectionHead lama.
     Text(
         text = buildAnnotatedString {
             append(before)
-            withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = p.gold)) {
-                append(gold)
-            }
+            append(gold)
             append(after)
         },
         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
