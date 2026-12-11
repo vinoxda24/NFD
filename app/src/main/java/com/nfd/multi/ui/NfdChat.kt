@@ -1072,14 +1072,32 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
     val p = NfdColors
     val context = LocalContext.current
     val lab = GlassLabState.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.glassStrong,
-        title = {
-            Text("Lab Kaca", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Panel INLINE (bukan AlertDialog): dialog memakai window terpisah
+    // sehingga Haze tidak bisa blur latar di baliknya. Panel ini
+    // dirender di window yang sama dengan sumber Haze (NfdHome),
+    // jadi blur backdrop di balik kartu kacanya NYATA.
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Scrim redup — ketuk untuk tutup.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f))
+                .clickable(onClick = onDismiss),
+        )
+        GlassCard(
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(22.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text("Lab Kaca", fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
                 GlassLabSlider(
                     label = "Besar blur",
                     valueText = "${lab.blurDp.toInt()} dp",
@@ -1113,18 +1131,22 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
                     modifier = Modifier.padding(top = 6.dp),
                 )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    NfdButton(
+                        text = "Reset",
+                        onClick = { GlassLabState.update(context, GlassLab.Default) },
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    NfdButton(text = "Tutup", solid = true, onClick = onDismiss)
+                }
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Tutup", solid = true, onClick = onDismiss)
-        },
-        dismissButton = {
-            NfdButton(
-                text = "Reset",
-                onClick = { GlassLabState.update(context, GlassLab.Default) },
-            )
-        },
-    )
+        }
+    }
 }
 
 @Composable
