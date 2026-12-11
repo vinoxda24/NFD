@@ -91,7 +91,10 @@ fun ObrolanPage(
         groupMessages.filter { it.groupId == g.id }
     } ?: emptyList()
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         SectionHead(
             title = { SerifTitle("Obrolan ", "agen") },
             subtitle = "Pilih agen, sebut dengan @, atau mulai diskusi antar agen soal topikmu.",
@@ -195,26 +198,42 @@ fun ObrolanPage(
                         )
                     }
                 }
-                // Log obrolan.
-                Column(
+                // Log obrolan — SATU scrollable vertikal layar ini
+                // (perbaikan crash v0.1.1): LazyColumn berbatas
+                // weight(1f), BUKAN Column verticalScroll bersarang
+                // di dalam LazyColumn luar (itu yang meledak dengan
+                // "infinity maximum height constraints").
+                val logListState = rememberLazyListState()
+                val logCount = if (activeAgent == null) 1 else
+                    1 + notices.size + logMessages.size + if (!activeAgent.on) 1 else 0
+                LaunchedEffect(logMessages.size, notices.size, activeAgent?.id, activeAgent?.on) {
+                    if (logCount > 0) logListState.scrollToItem(logCount - 1)
+                }
+                LazyColumn(
+                    state = logListState,
                     modifier = Modifier
+                        .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
-                        .verticalScroll(rememberScrollState()),
+                        .padding(horizontal = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(11.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp),
                 ) {
                     if (activeAgent == null) {
-                        MessageBubble(from = null, text = "Belum ada agen. Tambah agen dulu di halaman Agen.", me = false, sys = true)
+                        item {
+                            MessageBubble(from = null, text = "Belum ada agen. Tambah agen dulu di halaman Agen.", me = false, sys = true)
+                        }
                     } else {
-                        MessageBubble(
-                            from = null,
-                            text = "Ruang obrolan agen. Pesanmu dijawab ${activeAgent.name} lewat sesi akun ${activeAgent.accountLabel}.",
-                            me = false, sys = true,
-                        )
-                        notices.forEach { notice ->
+                        item {
+                            MessageBubble(
+                                from = null,
+                                text = "Ruang obrolan agen. Pesanmu dijawab ${activeAgent.name} lewat sesi akun ${activeAgent.accountLabel}.",
+                                me = false, sys = true,
+                            )
+                        }
+                        items(notices) { notice ->
                             MessageBubble(from = null, text = notice, me = false, sys = true)
                         }
-                        logMessages.forEach { msg ->
+                        items(logMessages, key = { it.id }) { msg ->
                             val me = msg.senderId == "user"
                             val sys = msg.senderId == "system"
                             Box(modifier = Modifier.fillMaxWidth()) {
@@ -230,12 +249,14 @@ fun ObrolanPage(
                                 )
                             }
                         }
-                        if (activeAgent != null && !activeAgent.on) {
-                            MessageBubble(
-                                from = null,
-                                text = "${activeAgent.name} sedang mati — nyalakan dulu di halaman Agen.",
-                                me = false, sys = true,
-                            )
+                        if (!activeAgent.on) {
+                            item {
+                                MessageBubble(
+                                    from = null,
+                                    text = "${activeAgent.name} sedang mati — nyalakan dulu di halaman Agen.",
+                                    me = false, sys = true,
+                                )
+                            }
                         }
                     }
                 }
@@ -287,7 +308,12 @@ fun AktivitasPage(
     telemetry: HomeTelemetry? = null,
 ) {
     val p = NfdColors
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         // Kartu statistik TETAP ADA di halaman Aktivitas (koreksi Bos):
         // 4 kartu di atas, lalu grafik 7 hari, lalu umpan kejadian.
         StatsRow(accounts = accounts, agents = agents, groupMessages = groupMessages)
@@ -406,6 +432,8 @@ fun AktivitasPage(
                 }
             }
         }
+        // Ruang di bawah dock kaca melayang.
+        Spacer(modifier = Modifier.height(110.dp))
     }
 }
 

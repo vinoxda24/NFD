@@ -9,7 +9,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,8 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -164,14 +163,15 @@ fun NfdHome(
                     syncing = syncing,
                     onOpenGlassLab = { showGlassLab = true },
                 )
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(
-                        start = 18.dp, end = 18.dp, top = 8.dp, bottom = 118.dp
-                    ),
+                // SATU scrollable vertikal per layar (perbaikan crash
+                // v0.1.1): halaman mengatur scroll-nya sendiri di dalam
+                // Box berbatas ini — TIDAK bersarang di LazyColumn.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 18.dp, end = 18.dp, top = 8.dp),
                 ) {
-                    item {
-                        when (selectedTab) {
+                    when (selectedTab) {
                             NfdTab.AGEN -> AgenPage(
                                 agents = agents,
                                 accounts = accounts,
@@ -232,7 +232,6 @@ fun NfdHome(
                                 telemetry = telemetry,
                             )
                         }
-                    }
                 }
             }
         }
@@ -423,7 +422,12 @@ private fun AgenPage(
     var menuAgent by remember { mutableStateOf<NfdAgent?>(null) }
     var editTarget by remember { mutableStateOf<NfdAgent?>(null) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         SectionHead(
             title = { SerifTitle("Agen ", "pilihanmu") },
             subtitle = "Tambah tanpa batas — nama, peran, warna, dan akun petanya bebas kamu tentukan.",
@@ -523,6 +527,8 @@ private fun AgenPage(
                 }
             }
         }
+        // Ruang di bawah dock kaca melayang.
+        Spacer(modifier = Modifier.height(110.dp))
     }
 
     deleteTarget?.let { agent ->
@@ -745,7 +751,12 @@ private fun AkunPage(
             (query.isBlank() || a.label.contains(query, ignoreCase = true))
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         SectionHead(
             title = { SerifTitle("${accounts.size} ", "akun") },
             subtitle = "Kuota Weekly & Additional per akun, disinkron dari sesi masing-masing.",
@@ -851,6 +862,8 @@ private fun AkunPage(
                 }
             }
         }
+        // Ruang di bawah dock kaca melayang.
+        Spacer(modifier = Modifier.height(110.dp))
     }
 
     if (showAdd) {
@@ -1005,7 +1018,12 @@ private fun GrupPage(
     val visibleGroups = groups.filter { it.privateAccountId == null }
         .sortedWith(compareByDescending<LocalGroup> { it.pinned }.thenBy { it.name })
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         SectionHead(
             title = { SerifTitle("Grup & ", "broadcast") },
             subtitle = "Satu pesan ke semua akun, atau biarkan agen saling bertanya dalam Mode Tanya Jawab.",
@@ -1043,6 +1061,8 @@ private fun GrupPage(
                 onStopRelay = onStopRelay,
             )
         }
+        // Ruang di bawah dock kaca melayang.
+        Spacer(modifier = Modifier.height(110.dp))
     }
 
     if (showCreate) {
