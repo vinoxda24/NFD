@@ -51,10 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.glass.GlassStyle
-import dev.chrisbanes.haze.glass.hazeGlass
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 
 // ======================================================================
 // LAYAR UTAMA NFD — tata letak persis file desain Baru 6:
@@ -128,7 +126,7 @@ fun NfdHome(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier)
+                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier)
         ) {
             NfdBackground()
             Column(
@@ -185,6 +183,9 @@ fun NfdHome(
                                 onClearAgentLog = actions.onClearAgentLog,
                             )
                             NfdTab.AKTIVITAS -> AktivitasPage(
+                                accounts = accounts,
+                                agents = agents,
+                                groupMessages = groupMessages,
                                 dailyActivity = dailyActivity,
                                 feedItems = feedItems,
                             )
@@ -222,13 +223,13 @@ private fun TopBar(
                 .fillMaxWidth()
                 .then(
                     if (hazeState != null) {
-                        Modifier.hazeGlass(
-                            input = HazeInput.Sources(hazeState),
-                            style = GlassStyle.regular.then {
-                                tint(p.glass)
-                                shape(CircleShape)
-                            },
-                        )
+                        Modifier
+                            .clip(CircleShape)
+                            .hazeChild(state = hazeState) {
+                                blurRadius = 20.dp
+                                backgroundColor = p.glass
+                                noiseFactor = 0f
+                            }
                     } else Modifier.background(p.glass, CircleShape)
                 )
                 .border(1.dp, p.edge, CircleShape)

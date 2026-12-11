@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Calendar
 
 // ======================================================================
 // HALAMAN OBROLAN — file desain Baru 6 (.chat-shell).
@@ -269,11 +270,17 @@ fun ObrolanPage(
 
 @Composable
 fun AktivitasPage(
+    accounts: List<MuseAccount>,
+    agents: List<NfdAgent>,
+    groupMessages: List<LocalGroupMessage>,
     dailyActivity: List<DailyActivityPoint>,
     feedItems: List<FeedItem>,
 ) {
     val p = NfdColors
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Kartu statistik TETAP ADA di halaman Aktivitas (koreksi Bos):
+        // 4 kartu di atas, lalu grafik 7 hari, lalu umpan kejadian.
+        StatsRow(accounts = accounts, agents = agents, groupMessages = groupMessages)
         SectionHead(
             title = { SerifTitle("Aktivitas ", "tujuh hari") },
             subtitle = "Arus pesan dan kejadian penting dari semua akun dan agen.",
@@ -690,3 +697,65 @@ fun CreateGroupDialog(
         },
     )
 }
+
+@Composable
+private fun StatsRow(
+    accounts: List<MuseAccount>,
+    agents: List<NfdAgent>,
+    groupMessages: List<LocalGroupMessage>,
+) {
+    val p = NfdColors
+    val active = accounts.count { accountStatusOf(it) == "aktif" }
+    val avgWeekly = accounts.mapNotNull { it.usageQuota?.weeklyUsedPercent }.let {
+        if (it.isEmpty()) null else it.average().toInt()
+    }
+    val todayStart = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val todayCount = groupMessages.count { it.epochMs >= todayStart }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            StatCard(num = "$active", numSmall = "/${accounts.size}", label = "Akun aktif", modifier = Modifier.weight(1f))
+            StatCard(num = if (avgWeekly == null) "—" else "$avgWeekly%", numSmall = "", label = "Rata-rata kuota Weekly terpakai", modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            StatCard(num = "${agents.count { it.on }}", numSmall = "", label = "Agen menyala", modifier = Modifier.weight(1f))
+            StatCard(num = "$todayCount", numSmall = "", label = "Pesan hari ini", modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun StatCard(num: String, numSmall: String, label: String, modifier: Modifier = Modifier) {
+    val p = NfdColors
+    GlassCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = num,
+                    fontFamily = Playfair, fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp, color = p.ink, lineHeight = 30.sp,
+                )
+                if (numSmall.isNotEmpty()) {
+                    Text(
+                        text = numSmall,
+                        fontFamily = Playfair, fontWeight = FontWeight.Medium,
+                        fontSize = 16.sp, color = p.inkSoft,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(7.dp))
+            Text(
+                text = label,
+                fontFamily = Jost, fontSize = 13.sp, color = p.inkSoft,
+                letterSpacing = 0.5.sp,
+            )
+        }
+    }
+}
+
+

@@ -88,7 +88,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    // NFD v0.1.0: backdrop blur kaca (Haze) untuk kartu kaca + dock.
-    implementation("dev.chrisbanes.haze:haze:2.2.0")
-    implementation("dev.chrisbanes.haze:haze-glass:2.2.0")
+    // NFD v0.1.0: backdrop blur kaca (Haze 1.6.2 — 2.x butuh compileSdk 37,
+    // proyek ini compileSdk 34; API 1.x: haze/hazeChild).
+    implementation("dev.chrisbanes.haze:haze:1.6.2")
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,13 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nfd.multi.R
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
-import dev.chrisbanes.haze.glass.GlassStyle
-import dev.chrisbanes.haze.glass.hazeGlass
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 
 // ======================================================================
 // TEMA — Kaca Elegan (file desain Baru 6).
@@ -186,7 +183,7 @@ val DmMono = FontFamily(
 fun NfdTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val palette = if (dark) NfdThemes.current.dark else NfdThemes.current.light
-    val hazeState = rememberHazeState()
+    val hazeState = remember { HazeState() }
     val scheme = if (dark) {
         darkColorScheme(
             primary = palette.gold2, onPrimary = palette.btnInk,
@@ -220,7 +217,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier)
+            .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -289,13 +286,13 @@ fun GlassCard(
     val p = NfdColors
     val hazeState = LocalHazeState.current
     val glassModifier = if (hazeState != null) {
-        Modifier.hazeGlass(
-            input = HazeInput.Sources(hazeState),
-            style = GlassStyle.regular.then {
-                tint(p.glass)
-                shape(shape)
-            },
-        )
+        Modifier
+            .clip(shape)
+            .hazeChild(state = hazeState) {
+                blurRadius = 20.dp
+                backgroundColor = p.glass
+                noiseFactor = 0f
+            }
     } else {
         // Fallback tanpa Haze: permukaan translusen + border terang.
         Modifier.background(p.glass, shape)
