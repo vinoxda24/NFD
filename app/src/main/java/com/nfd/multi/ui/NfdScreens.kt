@@ -377,12 +377,14 @@ private fun Dock(
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
     // v0.1.3: ikon dock support dynamic + lencana angka v0.1.4
-    // dimunculin lagi. Lingkaran tab aktif pakai p.btn (= aksen
-    // dinamis v0.1.2, dyn.primary + pink-guard). Ikon+label aktif
-    // pakai p.btnInk supaya terbaca di atas pil aksen solid. Tab
-    // tidak aktif pakai aksen yang sama tapi redup (alpha 0.55).
-    // Saat saklar Tema Warna Dinamis mati, kembali ke warna Kaca
-    // Elegan (pil emas + btnInk / inkSoft). Dock sendiri (latar,
+    // dimunculin lagi. v0.1.6: latar pil tab aktif jadi KACA
+    // (perintah Bos) — bukan solid lavender lagi: translusen +
+    // blur nyata Haze seperti kartu kaca + border tipis. Ikon+label
+    // aktif pakai aksen penuh (p.gold) supaya terbaca jelas di atas
+    // kaca dan tetap beda dari tab tidak aktif (aksen redup alpha
+    // 0.55). Saat saklar Tema Warna Dinamis mati, kembali ke warna
+    // Kaca Elegan (aksen emas). Bentuk pil tetap horizontal v0.1.6
+    // (padding 14/1dp, ramping dan presisi). Dock sendiri (latar,
     // blur, bentuk) tidak diubah.
     val dynamic = lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     Box(
@@ -434,7 +436,24 @@ private fun Dock(
                         modifier = Modifier
                             .wrapContentWidth()
                             .clip(RoundedCornerShape(999.dp))
-                            .then(if (on) Modifier.background(p.btn) else Modifier)
+                            .then(
+                                if (on) {
+                                    if (hazeState != null) {
+                                        Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .hazeChild(state = hazeState) {
+                                                blurRadius = lab.blurDp.dp
+                                                backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
+                                                noiseFactor = 0f
+                                            }
+                                            .border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                    } else {
+                                        Modifier
+                                            .background(p.glass.copy(alpha = lab.glassAlpha), RoundedCornerShape(999.dp))
+                                            .border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                    }
+                                } else Modifier
+                            )
                             .padding(horizontal = 14.dp, vertical = 1.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -443,27 +462,21 @@ private fun Dock(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
                             tint = if (on) {
-                                p.btnInk
+                                p.gold
                             } else {
                                 if (dynamic) p.gold.copy(alpha = 0.55f) else p.inkSoft
                             },
                             modifier = Modifier.size(18.dp),
                         )
-                        // v0.1.5: BACKGROUND badge DIHAPUS (perintah Bos,
-                        // screenshot 19453_76_tmgh.jpg) — angka saja tanpa
-                        // bentuk latar (tanpa pil lavender). Angka tetap
-                        // muncul, warna ngikut aksen dinamis v0.1.2
-                        // (p.gold2 = dyn.primary + pink-guard) — bukan
-                        // lavender pucat, bukan pink, bukan kuning. Saat
-                        // tab aktif angka pakai p.btnInk supaya terbaca di
-                        // atas pil latar tab aktif (p.btn).
+                        // v0.1.6: angka badge di tab aktif pakai p.gold2
+                        // (aksen dinamis) supaya terbaca di atas pil kaca.
                         val count = tabCounts[tab]
                         if (count != null) {
                             Text(
                                 text = if (count > 99) "99+" else "$count",
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp,
-                                color = if (on) p.btnInk else p.gold2,
+                                color = p.gold2,
                                 maxLines = 1, softWrap = false,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
@@ -475,7 +488,7 @@ private fun Dock(
                         text = tab.label,
                         fontFamily = NeueEinstellung, fontSize = 10.sp,
                         color = if (on) {
-                            p.btnInk
+                            p.gold
                         } else {
                             if (dynamic) p.gold.copy(alpha = 0.55f) else p.inkSoft
                         },
