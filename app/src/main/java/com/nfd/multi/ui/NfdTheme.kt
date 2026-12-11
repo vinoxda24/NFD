@@ -126,10 +126,10 @@ object NfdThemes {
             bgStart = Color(0xFFF6F1E7),
             bgMid = Color(0xFFEFE7DA),
             bgEnd = Color(0xFFE9DFD2),
-            glow1 = Color(0xFFF6C9B8).copy(alpha = 0.65f),
+            glow1 = Color(0xFFEED9A4).copy(alpha = 0.65f),
             glow2 = Color(0xFFBCD8C0).copy(alpha = 0.60f),
-            glow3 = Color(0xFFEED9A4).copy(alpha = 0.58f),
-            glow4 = Color(0xFFD5C8EC).copy(alpha = 0.55f),
+            glow3 = Color(0xFFE3C07A).copy(alpha = 0.58f),
+            glow4 = Color(0xFFA8C39A).copy(alpha = 0.55f),
         ),
         dark = NfdPalette(
             ink = Color(0xFFF0E9DC),
@@ -143,7 +143,7 @@ object NfdThemes {
             gold = Color(0xFFD9B36A),
             gold2 = Color(0xFFECD096),
             sage = Color(0xFF9DC08F),
-            rose = Color(0xFFE08A72),
+            rose = Color(0xFFD96A3F),
             field = Color(0xFFFFFFFF).copy(alpha = 0.07f),
             track = Color(0xFFFFFFFF).copy(alpha = 0.12f),
             btn = Color(0xFFECD096),
@@ -155,14 +155,14 @@ object NfdThemes {
             bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.24f),
             ok = Color(0xFF9DC08F),
             warn = Color(0xFFE3B566),
-            bad = Color(0xFFEF9A8F),
+            bad = Color(0xFFE0653F),
             bgStart = Color(0xFF1B1723),
             bgMid = Color(0xFF16131D),
             bgEnd = Color(0xFF100E16),
             glow1 = Color(0xFFE8A94F).copy(alpha = 0.70f),
-            glow2 = Color(0xFFD97B5F).copy(alpha = 0.62f),
+            glow2 = Color(0xFFD9B36A).copy(alpha = 0.62f),
             glow3 = Color(0xFF9DBE8F).copy(alpha = 0.58f),
-            glow4 = Color(0xFF8F7FD0).copy(alpha = 0.55f),
+            glow4 = Color(0xFFC9A227).copy(alpha = 0.55f),
         ),
     )
 
@@ -278,11 +278,17 @@ fun NfdTheme(content: @Composable () -> Unit) {
         // supaya teks tetap kontras terbaca. gold/gold2 tetap pakai
         // dyn.primary (aksen teks/border, pastel tidak masalah).
         val dynStrong = dynamicLightColorScheme(context)
+        // v0.1.3 JANGAN PINK (aturan keras Bos): bila aksen dinamis
+        // jatuh di keluarga merah/merah muda, fallback ke emas tema
+        // Kaca Elegan — tidak ada warna pink di app.
+        val accent = if (isPinkish(dyn.primary)) basePalette.gold else dyn.primary
+        val accentStrong = if (isPinkish(dynStrong.primary)) basePalette.btn else dynStrong.primary
+        val accentStrongInk = if (isPinkish(dynStrong.primary)) basePalette.btnInk else dynStrong.onPrimary
         basePalette.copy(
-            btn = dynStrong.primary,
-            btnInk = dynStrong.onPrimary,
-            gold = dyn.primary,
-            gold2 = dyn.primary,
+            btn = accentStrong,
+            btnInk = accentStrongInk,
+            gold = accent,
+            gold2 = accent,
         )
     } else basePalette
     val hazeState = remember { HazeState() }
@@ -373,15 +379,17 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .blur(lab.blurDp.dp),
         ) {
             // Artwork dasar (ala cover album Salt yang di-blur kuat):
-            // gradien diagonal emas/sage/rose tema Kaca Elegan, jadi
-            // di balik kartu kaca ada cahaya warna lembut di seluruh
-            // latar — bukan hitam polos. 3 lapis Salt berputar di atasnya.
+            // gradien diagonal HANYA emas/sage hangat tema Kaca Elegan
+            // (p.glow1-4 — tidak pernah ikut warna dinamis, bukan
+            // pelangi, bukan pink). Di balik kartu kaca ada cahaya
+            // warna lembut di seluruh latar — bukan hitam polos.
+            // 3 lapis Salt berputar di atasnya.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(p.gold2, p.sage, p.rose, p.gold)
+                            colors = listOf(p.glow1, p.glow2, p.glow3, p.glow4)
                                 .map { it.saturated().copy(alpha = 0.55f) },
                             start = Offset.Zero,
                             end = Offset.Infinite,
@@ -441,6 +449,20 @@ private fun Color.saturated(factor: Float = 2.5f): Color {
     android.graphics.Color.colorToHSV(toArgb(), hsv)
     hsv[1] = (hsv[1] * factor).coerceIn(0f, 1f)
     return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/**
+ * JANGAN PINK (aturan keras Bos v0.1.3): warna masuk keluarga
+ * merah/merah muda bila hue di 330-360/0-15 dengan saturasi cukup
+ * (pink, merah muda, magenta kemerahan) — bukan ungu (hue ~270)
+ * dan bukan oranye/terakota (hue 15-30).
+ */
+private fun isPinkish(color: Color): Boolean {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    val hue = hsv[0]
+    val sat = hsv[1]
+    return (hue >= 330f || hue <= 15f) && sat > 0.35f
 }
 
 /**
