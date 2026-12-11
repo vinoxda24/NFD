@@ -58,14 +58,14 @@ fun NfdButton(
                     .border(1.dp, p.edge, RoundedCornerShape(999.dp))
             )
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             fontFamily = NeueEinstellung,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             color = if (solid) p.btnInk else p.ink,
             // v0.1.1: teks pil tidak boleh wrap/potong ("Sinkron kuota").
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
@@ -92,14 +92,14 @@ fun NfdChip(
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 7.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             fontFamily = NeueEinstellung,
             fontWeight = FontWeight.Medium,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             color = if (on) p.btnInk else p.ink,
             // v0.1.1: teks chip satu baris, tidak wrap di tengah kata.
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
@@ -121,7 +121,7 @@ fun NfdField(
         modifier = modifier
             .background(p.field, RoundedCornerShape(999.dp))
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         BasicTextField(
             value = value,
@@ -129,14 +129,14 @@ fun NfdField(
             singleLine = singleLine,
             textStyle = TextStyle(
                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Normal,
-                fontSize = 15.sp, color = p.ink,
+                fontSize = 14.sp, color = p.ink,
             ),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
+                        fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft,
                     )
                 }
                 inner()
@@ -157,14 +157,14 @@ fun QuotaBar(percent: Int, modifier: Modifier = Modifier) {
     }
     Box(
         modifier = modifier
-            .height(8.dp)
+            .height(6.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(p.track),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(pct / 100f)
-                .height(8.dp)
+                .height(6.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(fill),
         )
@@ -202,14 +202,14 @@ fun StatusPill(status: String, modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(999.dp))
             .background(p.glassSoft)
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-            .padding(horizontal = 11.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             fontFamily = NeueEinstellung,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             color = color,
         )
     }
@@ -229,11 +229,11 @@ fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
     ) {
         Box(modifier = Modifier.fillMaxWidth()) { title() }
         if (subtitle.isNotBlank()) {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = subtitle,
                 fontFamily = NeueEinstellung,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 color = p.inkSoft,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -257,7 +257,7 @@ fun SerifTitle(before: String, gold: String, after: String = "") {
             append(after)
         },
         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-        fontSize = 28.sp, color = p.ink,
+        fontSize = 24.sp, color = p.ink,
         maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
     )
 }
@@ -313,7 +313,7 @@ fun MessageBubble(
                     else -> Modifier
                 }
             )
-            .padding(horizontal = 16.dp, vertical = 11.dp),
+            .padding(horizontal = 13.dp, vertical = 9.dp),
     ) {
         androidx.compose.foundation.layout.Column {
             if (replyToLabel != null && replyToText != null) {
@@ -323,7 +323,7 @@ fun MessageBubble(
                         .clip(RoundedCornerShape(12.dp))
                         .background(p.glassSoft)
                         .then(if (onQuoteClick != null) Modifier.clickable(onClick = onQuoteClick) else Modifier)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
                     Column {
                         Text(
@@ -346,7 +346,7 @@ fun MessageBubble(
                     text = from.uppercase(),
                     fontFamily = NeueEinstellung,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     color = fromColor ?: p.inkSoft,
                     letterSpacing = 0.14.sp,
                     maxLines = 1,
@@ -357,8 +357,8 @@ fun MessageBubble(
             Text(
                 text = text,
                 fontFamily = NeueEinstellung,
-                fontSize = 15.sp,
-                lineHeight = 23.sp,
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
                 color = p.ink,
             )
         }

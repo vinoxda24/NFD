@@ -105,8 +105,8 @@ fun ObrolanPage(
         // aman): composer di dasar kartu tidak boleh ketutup dock.
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionHead(
             title = { SerifTitle("Obrolan ", "agen") },
@@ -138,7 +138,7 @@ fun ObrolanPage(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
                                     .background(color)
                                     .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
@@ -156,7 +156,7 @@ fun ObrolanPage(
                                     Text(
                                         text = agent.name,
                                         fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
-                                        fontSize = 15.sp, color = p.ink,
+                                        fontSize = 14.sp, color = p.ink,
                                     )
                                     Text(
                                         text = agent.role,
@@ -325,7 +325,7 @@ fun AktivitasPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Kartu statistik TETAP ADA di halaman Aktivitas (koreksi Bos):
         // 4 kartu di atas, lalu grafik 7 hari, lalu umpan kejadian.
@@ -339,8 +339,8 @@ fun AktivitasPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp)
-                    .height(150.dp),
+                    .padding(18.dp)
+                    .height(130.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -378,11 +378,11 @@ fun AktivitasPage(
         // Kartu Sesi (telemetri lokal — WebView hangat, cookie, RAM).
         telemetry?.let { t ->
             GlassCard(shape = RoundedCornerShape(26.dp)) {
-                Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
                     Text(
                         text = "Sesi",
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 20.sp, color = p.ink,
+                        fontSize = 18.sp, color = p.ink,
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     SessionRow(label = "WebView hangat", value = "${t.warmWebViewCount}")
@@ -399,19 +399,19 @@ fun AktivitasPage(
         }
         // Umpan (file: .feed-card).
         GlassCard(shape = RoundedCornerShape(26.dp)) {
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
                 if (feedItems.isEmpty()) {
                     Text(
                         text = "Belum ada kejadian.",
                         fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
-                        modifier = Modifier.padding(vertical = 13.dp),
+                        modifier = Modifier.padding(vertical = 10.dp),
                     )
                 }
                 feedItems.forEachIndexed { index, item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 13.dp),
+                            .padding(vertical = 10.dp),
                     ) {
                         Text(
                             text = item.time,
@@ -424,12 +424,12 @@ fun AktivitasPage(
                                 Text(
                                     text = item.who,
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp, color = p.ink,
+                                    fontSize = 14.sp, color = p.ink,
                                 )
                                 Text(
                                     text = " ${item.text}",
-                                    fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
-                                    lineHeight = 22.sp,
+                                    fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink,
+                                    lineHeight = 20.sp,
                                 )
                             }
                         }
@@ -446,7 +446,7 @@ fun AktivitasPage(
             }
         }
         // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(110.dp))
+        Spacer(modifier = Modifier.height(96.dp))
     }
 }
 
@@ -570,7 +570,7 @@ fun NfdGroupChat(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -578,7 +578,7 @@ fun NfdGroupChat(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(p.glassStrong)
                     .border(1.dp, p.edge, CircleShape)
@@ -589,7 +589,7 @@ fun NfdGroupChat(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Kembali",
                     tint = p.ink,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -597,7 +597,7 @@ fun NfdGroupChat(
             AccountAvatar(
                 account = null,
                 label = group.name,
-                size = 44.dp,
+                size = 40.dp,
                 ringColor = p.gold2,
                 photoKey = "grup-${group.id}",
                 onClick = { onChangeGroupPhoto(group) },
@@ -608,7 +608,7 @@ fun NfdGroupChat(
                 Text(
                     text = group.name,
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 22.sp, color = p.ink,
+                    fontSize = 19.sp, color = p.ink,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -618,7 +618,7 @@ fun NfdGroupChat(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -874,7 +874,7 @@ fun NfdGroupChat(
                 onDismissRequest = { msgMenu = null },
                 containerColor = p.glassStrong,
                 title = {
-                    Text("Pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                    Text("Pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -959,7 +959,7 @@ fun NfdGroupChat(
                 onDismissRequest = { editMsg = null },
                 containerColor = p.glassStrong,
                 title = {
-                    Text("Edit pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                    Text("Edit pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
                 },
                 text = {
                     NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan")
@@ -996,7 +996,7 @@ fun AddAccountDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Tambah akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Tambah akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             Column {
@@ -1047,7 +1047,7 @@ fun GroupMenuDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1083,7 +1083,7 @@ fun RenameGroupDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Edit grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Edit grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             NfdField(value = name, onValueChange = { if (it.length <= 32) name = it }, placeholder = "Nama grup")
@@ -1113,7 +1113,7 @@ fun AgentMenuDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text(agent.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text(agent.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1151,7 +1151,7 @@ fun AccountMenuDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text(account.label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text(account.label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1187,7 +1187,7 @@ fun RenameAccountDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Ganti nama", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Ganti nama", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             NfdField(value = label, onValueChange = { if (it.length <= 24) label = it }, placeholder = "Nama akun")
@@ -1217,7 +1217,7 @@ fun CreateGroupDialog(
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Buat grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Buat grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             Column(
@@ -1284,12 +1284,12 @@ private fun StatsRow(
         set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }.timeInMillis
     val todayCount = groupMessages.count { it.epochMs >= todayStart }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard(num = "$active", numSmall = "/${accounts.size}", label = "Akun aktif", modifier = Modifier.weight(1f))
             StatCard(num = if (avgWeekly == null) "—" else "$avgWeekly%", numSmall = "", label = "Rata-rata kuota Weekly terpakai", modifier = Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatCard(num = "${agents.count { it.on }}", numSmall = "", label = "Agen menyala", modifier = Modifier.weight(1f))
             StatCard(num = "$todayCount", numSmall = "", label = "Pesan hari ini", modifier = Modifier.weight(1f))
         }
@@ -1303,22 +1303,22 @@ private fun StatCard(num: String, numSmall: String, label: String, modifier: Mod
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = num,
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp, color = p.ink, lineHeight = 30.sp,
+                    fontSize = 26.sp, color = p.ink, lineHeight = 26.sp,
                 )
                 if (numSmall.isNotEmpty()) {
                     Text(
                         text = numSmall,
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
-                        fontSize = 16.sp, color = p.inkSoft,
+                        fontSize = 14.sp, color = p.inkSoft,
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(7.dp))
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = label,
                 fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
@@ -1334,7 +1334,7 @@ private fun SessionRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp),
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1378,7 +1378,7 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("Lab Kaca", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+                Text("Lab Kaca", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
                 GlassLabSlider(
                     label = "Besar blur",
                     valueText = "${lab.blurDp.toInt()} dp",

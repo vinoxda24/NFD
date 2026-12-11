@@ -175,7 +175,7 @@ fun NfdHome(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = 18.dp, end = 18.dp, top = 8.dp),
+                        .padding(start = 14.dp, end = 14.dp, top = 6.dp),
                 ) {
                     when (selectedTab) {
                             NfdTab.AGEN -> AgenPage(
@@ -276,7 +276,7 @@ private fun TopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, top = 14.dp),
+            .padding(start = 10.dp, end = 10.dp, top = 10.dp),
     ) {
         Box(
             modifier = Modifier
@@ -293,19 +293,19 @@ private fun TopBar(
                     } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
                 )
                 .border(1.dp, p.edge, CircleShape)
-                .padding(start = 20.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "N",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp, color = p.ink,
+                    fontSize = 17.sp, color = p.ink,
                 )
                 Text(
                     text = "FD",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontStyle = FontStyle.Italic,
-                    fontSize = 19.sp, color = p.gold,
+                    fontSize = 17.sp, color = p.gold,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 if (wide) {
@@ -316,13 +316,13 @@ private fun TopBar(
                                 .clip(RoundedCornerShape(999.dp))
                                 .then(if (on) Modifier.background(p.btn) else Modifier)
                                 .clickable { onTabSelected(tab) }
-                                .padding(horizontal = 15.dp, vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = tab.label,
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium,
-                                fontSize = 15.sp,
+                                fontSize = 14.sp,
                                 color = if (on) p.btnInk else p.inkSoft,
                                 maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                             )
@@ -340,13 +340,13 @@ private fun TopBar(
                 // Lab Kaca (seperti Velix): atur blur, opasitas, glow, scrim.
                 IconButton(
                     onClick = onOpenGlassLab,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
                         contentDescription = "Lab Kaca",
                         tint = p.gold,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -371,7 +371,7 @@ private fun Dock(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -389,7 +389,7 @@ private fun Dock(
                     } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), RoundedCornerShape(999.dp))
                 )
                 .border(1.dp, p.edge, RoundedCornerShape(999.dp))
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NfdTab.entries.forEach { tab ->
@@ -403,7 +403,7 @@ private fun Dock(
                         .clip(RoundedCornerShape(999.dp))
                         .then(if (on) Modifier.background(p.btn) else Modifier)
                         .clickable { onTabSelected(tab) }
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -411,7 +411,7 @@ private fun Dock(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
                             tint = if (on) p.btnInk else p.inkSoft,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                         // Lencana jumlah ala pil tab Muse Multi.
                         val count = tabCounts[tab]
@@ -420,7 +420,7 @@ private fun Dock(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .offset(x = 9.dp, y = (-5).dp)
-                                    .sizeIn(minWidth = 16.dp, minHeight = 16.dp)
+                                    .sizeIn(minWidth = 14.dp, minHeight = 14.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(if (on) p.btnInk else p.gold2)
                                     .padding(horizontal = 4.dp, vertical = 1.dp),
@@ -429,7 +429,7 @@ private fun Dock(
                                 Text(
                                     text = if (count > 99) "99+" else "$count",
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.sp,
                                     color = if (on) p.btn else p.btnInk,
                                     maxLines = 1, softWrap = false,
                                 )
@@ -438,7 +438,7 @@ private fun Dock(
                     }
                     Text(
                         text = tab.label,
-                        fontFamily = NeueEinstellung, fontSize = 11.sp,
+                        fontFamily = NeueEinstellung, fontSize = 10.sp,
                         color = if (on) p.btnInk else p.inkSoft,
                         maxLines = 1, softWrap = false,
                     )
@@ -470,7 +470,7 @@ private fun AgenPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SectionHead(
             title = { SerifTitle("Agen ", "pilihanmu") },
@@ -497,33 +497,33 @@ private fun AgenPage(
         }
         // Form tambah agen (file: .addpanel).
         GlassCard(shape = RoundedCornerShape(26.dp)) {
-            Column(modifier = Modifier.padding(22.dp)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 SerifTitle("Agen ", "baru")
-                Spacer(modifier = Modifier.height(14.dp))
-                Text("Nama agen", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Nama agen", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
                 NfdField(value = name, onValueChange = { if (it.length <= 24) name = it }, placeholder = "mis. Sinta")
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Peran", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(9.dp))
+                Text("Peran", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
                 NfdField(value = role, onValueChange = { if (it.length <= 32) role = it }, placeholder = "mis. Penulis rilis")
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Petakan ke akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(9.dp))
+                Text("Petakan ke akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
                 AccountDropdown(
                     accounts = accounts,
                     selectedLabel = pickedAccount,
                     onSelected = { pickedAccount = it },
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text("Warna avatar", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(9.dp))
+                Text("Warna avatar", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AGENT_COLORS.forEach { hex ->
                         val on = hex == pickedColor
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(28.dp)
                                 .clip(CircleShape)
                                 .background(hexColor(hex))
                                 .border(
@@ -535,7 +535,7 @@ private fun AgenPage(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NfdButton(
                         text = if (editTarget != null) "Simpan perubahan" else "Tambah agen",
@@ -571,7 +571,7 @@ private fun AgenPage(
             }
         }
         // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(110.dp))
+        Spacer(modifier = Modifier.height(96.dp))
     }
 
     deleteTarget?.let { agent ->
@@ -624,7 +624,7 @@ private fun AgentCard(
             .combinedClickable(onClick = {}, onLongClick = onLongPress),
         shape = RoundedCornerShape(22.dp),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Foto akun peta agen (ketuk = ganti foto akun itu);
                 // tanpa foto: inisial di atas warna agen.
@@ -632,7 +632,7 @@ private fun AgentCard(
                     AccountAvatar(
                         account = mappedAccount,
                         label = agent.name,
-                        size = 50.dp,
+                        size = 44.dp,
                         ringColor = color,
                         onClick = onAvatarClick,
                         showRing = false,
@@ -640,7 +640,7 @@ private fun AgentCard(
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(color)
                             .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
@@ -649,16 +649,16 @@ private fun AgentCard(
                         Text(
                             text = agent.name.take(2).uppercase(),
                             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp, color = Color.White,
+                            fontSize = 15.sp, color = Color.White,
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(13.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
                         text = agent.name,
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 17.sp, color = p.ink, lineHeight = 20.sp,
+                        fontSize = 16.sp, color = p.ink, lineHeight = 19.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -669,7 +669,7 @@ private fun AgentCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Akun ", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
                 Box(
@@ -686,7 +686,7 @@ private fun AgentCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -729,17 +729,17 @@ fun AccountDropdown(
                 .background(p.field)
                 .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                 .clickable { expanded = true }
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = selectedLabel.ifBlank { "Pilih akun" },
-                fontFamily = NeueEinstellung, fontSize = 15.sp,
+                fontFamily = NeueEinstellung, fontSize = 14.sp,
                 color = if (selectedLabel.isBlank()) p.inkSoft else p.ink,
                 modifier = Modifier.weight(1f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text("▾", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft)
+            Text("▾", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft)
         }
         DropdownMenu(
             expanded = expanded,
@@ -798,7 +798,7 @@ private fun AkunPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SectionHead(
             title = { SerifTitle("${accounts.size} ", "akun") },
@@ -806,7 +806,7 @@ private fun AkunPage(
         )
         // Toolbar (file: .toolbar).
         GlassCard(shape = RoundedCornerShape(26.dp)) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NfdField(
                         value = query,
@@ -821,7 +821,7 @@ private fun AkunPage(
                         enabled = !syncing,
                     )
                 }
-                Spacer(modifier = Modifier.height(9.dp))
+                Spacer(modifier = Modifier.height(7.dp))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -832,7 +832,7 @@ private fun AkunPage(
                     Spacer(modifier = Modifier.width(9.dp))
                     NfdChip(text = "+ Tambah akun", on = false, onClick = { showAdd = true })
                 }
-                Spacer(modifier = Modifier.height(9.dp))
+                Spacer(modifier = Modifier.height(7.dp))
                 // Backup & restore (format sama dengan Muse Multi) + proxy global.
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     NfdChip(text = "Backup", on = false, onClick = onExportBackup)
@@ -862,13 +862,13 @@ private fun AkunPage(
                 ),
                 shape = RoundedCornerShape(22.dp),
             ) {
-                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // PP akun (ketuk = ganti foto profil, seperti Muse Multi).
                         AccountAvatar(
                             account = account,
                             label = account.label,
-                            size = 44.dp,
+                            size = 40.dp,
                             ringColor = account.accentColor,
                             onClick = { onChangeAccountPhoto(account) },
                             showRing = false,
@@ -879,7 +879,7 @@ private fun AkunPage(
                         Text(
                             text = account.label,
                             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp, color = p.ink,
+                            fontSize = 15.sp, color = p.ink,
                             modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
@@ -891,12 +891,12 @@ private fun AkunPage(
                         Spacer(modifier = Modifier.width(9.dp))
                         StatusPill(status)
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(9.dp))
                     QuotaRow(label = "Weekly", percent = account.usageQuota?.weeklyUsedPercent)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     QuotaRow(label = "Additional", percent = account.usageQuota?.additionalUsedPercent)
                     if (!account.lastOpenedText.isNullOrBlank() && account.lastOpenedText != "Belum dibuka") {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = account.lastOpenedText,
                             fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
@@ -906,7 +906,7 @@ private fun AkunPage(
             }
         }
         // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(110.dp))
+        Spacer(modifier = Modifier.height(96.dp))
     }
 
     if (showAdd) {
@@ -955,7 +955,7 @@ private fun ProxyDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = p.glassStrong,
         title = {
-            Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink)
+            Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1011,14 +1011,14 @@ private fun QuotaRow(label: String, percent: Int?) {
         Text(
             text = label,
             fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
-            modifier = Modifier.width(78.dp),
+            modifier = Modifier.width(70.dp),
         )
         QuotaBar(percent = percent ?: 0, modifier = Modifier.weight(1f))
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = if (percent == null) "—" else "$percent%",
             fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink,
-            modifier = Modifier.width(42.dp),
+            modifier = Modifier.width(38.dp),
             textAlign = TextAlign.End,
         )
     }
@@ -1065,7 +1065,7 @@ private fun GrupPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionHead(
             title = { SerifTitle("Grup & ", "broadcast") },
@@ -1108,7 +1108,7 @@ private fun GrupPage(
             )
         }
         // Ruang di bawah dock kaca melayang.
-        Spacer(modifier = Modifier.height(110.dp))
+        Spacer(modifier = Modifier.height(96.dp))
     }
 
     if (showCreate) {
@@ -1144,7 +1144,7 @@ private fun GrupPage(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTarget = null },
             containerColor = p.glassStrong,
-            title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, color = p.ink) },
+            title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink) },
             text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) },
             confirmButton = {
                 NfdButton(text = "Hapus", solid = true, onClick = {
@@ -1201,7 +1201,7 @@ private fun GroupCard(
         ),
         shape = RoundedCornerShape(26.dp),
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
+        Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1211,7 +1211,7 @@ private fun GroupCard(
                 AccountAvatar(
                     account = null,
                     label = group.name,
-                    size = 44.dp,
+                    size = 40.dp,
                     ringColor = p.gold2,
                     photoKey = "grup-${group.id}",
                     onClick = { onChangeGroupPhoto(group) },
@@ -1222,7 +1222,7 @@ private fun GroupCard(
                     Text(
                         text = group.name,
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 22.sp, color = p.ink,
+                        fontSize = 19.sp, color = p.ink,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     // v0.1.1: "N anggota • HH:mm" ala daftar grup Muse Multi.
@@ -1256,17 +1256,17 @@ private fun GroupCard(
                 // Sematkan grup (seperti Muse Multi — grup tersemat naik ke atas).
                 IconButton(
                     onClick = onTogglePin,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(32.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PushPin,
                         contentDescription = if (group.pinned) "Lepas sematan" else "Sematkan grup",
                         tint = if (group.pinned) p.gold else p.inkSoft,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             // v0.1.1: pratinjau pesan terakhir ala daftar grup Muse
             // Multi — "Nama: isi" (ketuk = buka chat di pesan itu).
             lastMsg?.let { last ->
@@ -1279,7 +1279,7 @@ private fun GroupCard(
                         .clickable { onOpenGroupChat(group, last.id) }
                         .padding(vertical = 2.dp),
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(9.dp))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1299,12 +1299,12 @@ private fun GroupCard(
                     ),
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             // Jalur kirim (realtime SKY wajib jalan — setTransportMode
             // merutekan sendGroupMessage ke Bridge/Realtime/WebView).
             Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
             Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
                     NfdChip(
                         text = label,
@@ -1313,14 +1313,14 @@ private fun GroupCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Putaran relay", fontFamily = NeueEinstellung, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = p.ink)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     NfdChip(text = "−", on = false, onClick = {
                         onSetRelayRounds((group.relayRounds - 1).coerceIn(1, 10))
                     })
@@ -1335,7 +1335,7 @@ private fun GroupCard(
                     })
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1348,7 +1348,7 @@ private fun GroupCard(
                 )
             }
             if (relayRunning) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = relayStatusText.ifBlank { "Rotasi berjalan…" },
@@ -1358,7 +1358,7 @@ private fun GroupCard(
                     NfdButton(text = "Berhenti", onClick = onStopRelay)
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 messages.forEach { msg ->
                     val me = msg.senderId == "user"
@@ -1385,8 +1385,8 @@ private fun GroupCard(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NfdField(
                     value = bcText,
                     onValueChange = { bcText = it },
@@ -1400,7 +1400,7 @@ private fun GroupCard(
                 })
             }
             Spacer(modifier = Modifier.height(9.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NfdField(
                     value = qaText,
                     onValueChange = { qaText = it },
@@ -1412,7 +1412,7 @@ private fun GroupCard(
                     qaText = ""
                 })
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             NfdButton(text = "Buka chat", onClick = { onOpenGroupChat(group, lastMsg?.id) })
         }
     }
