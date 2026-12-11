@@ -197,6 +197,10 @@ class MainActivity : ComponentActivity() {
     private var activeAccountId by mutableStateOf<String?>(null)
     private var agents by mutableStateOf<List<NfdAgent>>(emptyList())
     private var openGroup by mutableStateOf<LocalGroup?>(null)
+    /** v0.1.1 "buka pesan di peringkatnya": id pesan tujuan lompat
+     *  saat chat grup dibuka (notifikasi mention / ketukan kartu /
+     *  pratinjau). Null = buka di pesan terakhir. */
+    private var openGroupMessageId by mutableStateOf<String?>(null)
     private var syncingQuotas by mutableStateOf(false)
     private var telemetry by mutableStateOf(HomeTelemetry())
     private var dailyActivity by mutableStateOf<List<DailyActivityPoint>>(emptyList())
@@ -561,6 +565,10 @@ class MainActivity : ComponentActivity() {
                             selectedTab = NfdTab.GRUP
                         }
                         GroupChatNavigation.pendingOpenGroupId = null
+                        // v0.1.1: bawa id pesan mention notifikasi —
+                        // chat melompat ke peringkat pesan itu.
+                        openGroupMessageId = GroupChatNavigation.pendingMentionMessageId
+                        GroupChatNavigation.pendingMentionMessageId = null
                     }
                 }
                 LaunchedEffect(activeAccountId) {
@@ -579,7 +587,10 @@ class MainActivity : ComponentActivity() {
                         groups.firstOrNull { it.id == og.id }
                     }
                     if (currentOpenGroup != null) {
+                        // v0.1.1: urut kronologis (epochMs) — pesan
+                        // tampil sesuai peringkat waktunya, bukan acak.
                         val groupMsgs = groupMessages.filter { it.groupId == currentOpenGroup.id }
+                            .sortedBy { it.epochMs }
                         NfdGroupChat(
                             group = currentOpenGroup,
                             messages = groupMsgs,
@@ -587,13 +598,15 @@ class MainActivity : ComponentActivity() {
                             agents = agents,
                             relayRunning = relayRunningGroupId == currentOpenGroup.id,
                             relayStatusText = relayStatusText,
-                            onBack = { openGroup = null },
-                            onSend = { text -> sendGroupMessage(currentOpenGroup, text) },
+                            onBack = { openGroup = null; openGroupMessageId = null },
+                            onSend = { text, reply -> sendGroupMessage(currentOpenGroup, text, replyTo = reply) },
                             onToggleQa = { enabled -> setGroupQaMode(currentOpenGroup, enabled) },
                             onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
                             onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
                             onEditMessage = { message, text -> editGroupMessage(currentOpenGroup, message, text) },
                             onStopRelay = { stopRelay() },
+                            scrollToMessageId = openGroupMessageId,
+                            onScrollToMessageConsumed = { openGroupMessageId = null },
                         )
                     } else {
                         val feedItems = remember(groupMessages) { parseFeedItems(groupMessages) }
@@ -636,7 +649,10 @@ class MainActivity : ComponentActivity() {
                                 onEditGroupMessage = { target, message, text -> editGroupMessage(target, message, text) },
                                 onExportBackup = { backupLauncher.launch("nfd-backup.json") },
                                 onImportBackup = { restoreLauncher.launch(arrayOf("application/json")) },
-                                onOpenGroupChat = { target -> openGroup = target },
+                                onOpenGroupChat = { target, messageId ->
+                                    openGroup = target
+                                    openGroupMessageId = messageId
+                                },
                                 onChangeAccountPhoto = { target -> pickProfilePhoto(PhotoTarget.Account(target.id)) },
                                 onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
                                 onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },

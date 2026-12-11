@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
@@ -55,11 +59,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import java.util.Calendar
+import com.nfd.multi.BridgeQuote
+import com.nfd.multi.TeamStore
+import kotlinx.coroutines.delay
 
 // ======================================================================
 // HALAMAN OBROLAN — file desain Baru 6 (.chat-shell).
@@ -455,12 +463,17 @@ fun NfdGroupChat(
     relayRunning: Boolean,
     relayStatusText: String,
     onBack: () -> Unit,
-    onSend: (String) -> Unit,
+    onSend: (String, LocalGroupMessage?) -> Unit,
     onToggleQa: (Boolean) -> Unit,
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onChangeSenderPhoto: (String) -> Unit = {},
     onEditMessage: (LocalGroupMessage, String) -> Unit = { _, _ -> },
     onStopRelay: () -> Unit,
+    /** v0.1.1 "buka pesan di peringkatnya": id pesan tujuan lompat
+     *  (dari notifikasi mention / ketukan kutipan / pratinjau grup).
+     *  Null = perilaku lama, buka di pesan terakhir. */
+    scrollToMessageId: String? = null,
+    onScrollToMessageConsumed: () -> Unit = {},
 ) {
     val p = NfdColors
     val context = LocalContext.current
@@ -471,8 +484,73 @@ fun NfdGroupChat(
     var msgMenu by remember { mutableStateOf<LocalGroupMessage?>(null) }
     var editMsg by remember { mutableStateOf<LocalGroupMessage?>(null) }
     var editText by remember { mutableStateOf("") }
+    // v0.1.1: menu long-press ala Muse Multi (MessageActionMenu) —
+    // Balas (kutip + @pengirim), Salin, Pin, Pilih (multi-pilih),
+    // Edit (pesan sendiri).
+    var replyTarget by remember { mutableStateOf<LocalGroupMessage?>(null) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val selectionMode = selectedIds.isNotEmpty()
+    // Pin ala Muse Multi (TeamStore): dibaca ulang tiap pinTick dan
+    // tiap pesan baru (pin dari anggota lain ikut masuk).
+    var pinTick by remember { mutableStateOf(0) }
+    val pinnedMsg = remember(pinTick, messages.size) {
+        runCatching { TeamStore.pinned(context, group.id, group.name) }.getOrNull()
+    }
+    fun toggleSelect(msg: LocalGroupMessage) {
+        selectedIds = if (msg.id in selectedIds) selectedIds - msg.id else selectedIds + msg.id
+    }
+    fun copyMessages(toCopy: List<LocalGroupMessage>) {
+        if (toCopy.isEmpty()) return
+        val text = if (toCopy.size == 1) BridgeQuote.displayText(toCopy.first().text)
+        else toCopy.joinToString("\n") { "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" }
+        clipboard.setText(AnnotatedString(text))
+        Toast.makeText(context, "Pesan disalin", Toast.LENGTH_SHORT).show()
+    }
+    // Target lompat + sorot emas sesaat pada pesan tujuan.
+    var jumpTarget by remember { mutableStateOf(scrollToMessageId) }
+    var highlightId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(scrollToMessageId) {
+        if (scrollToMessageId != null) jumpTarget = scrollToMessageId
+    }
+    LaunchedEffect(jumpTarget, messages) {
+        val target = jumpTarget ?: return@LaunchedEffect
+        val index = messages.indexOfFirst { it.id == target }
+        if (index >= 0) {
+            listState.scrollToItem(index)
+            highlightId = target
+            jumpTarget = null
+            onScrollToMessageConsumed()
+        }
+    }
+    // Bila id target tidak ada di daftar (pesan belum termuat),
+    // jangan gantung selamanya: 5 detik lalu kembali ke bawah.
+    LaunchedEffect(jumpTarget) {
+        if (jumpTarget == null) return@LaunchedEffect
+        delay(5000)
+        if (jumpTarget != null) {
+            jumpTarget = null
+            onScrollToMessageConsumed()
+        }
+    }
+    LaunchedEffect(highlightId) {
+        val id = highlightId ?: return@LaunchedEffect
+        delay(2500)
+        if (highlightId == id) highlightId = null
+    }
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+        if (jumpTarget == null && messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+    }
+    // Keyboard ala Muse Multi v1.9.205: edge-to-edge membuat
+    // adjustResize di Manifest diabaikan, jadi inset IME dipakai
+    // LANGSUNG sebagai translationY (geser visual, tanpa resize /
+    // reflow). Daftar pesan tidak lompat; scroll ke pesan terbaru
+    // saat keyboard dibuka. Dipakai di Box isi chat di bawah.
+    val density = LocalDensity.current
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(imeBottomPx) {
+        if (jumpTarget == null && imeBottomPx > 0 && messages.isNotEmpty()) {
+            listState.scrollToItem(messages.lastIndex)
+        }
     }
     Box(modifier = Modifier.fillMaxSize()) {
         NfdBackground()
@@ -482,11 +560,19 @@ fun NfdGroupChat(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-        // Header kaca.
-        Row(
+        // Header kaca — DUA baris (v0.1.1): baris 1 kembali + PP +
+        // nama (lebar penuh, subtitle 1 baris); baris 2 label +
+        // toggle Tanya Jawab sendiri. Dulu satu baris: nama + label
+        // + Switch berebut lebar, subtitle wrap berbaris-baris dan
+        // Switch kepotong tepi layar, pesan pertama tampak tertutup
+        // header. Satu layar NfdGroupChat ini dipakai semua grup.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -525,12 +611,22 @@ fun NfdGroupChat(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${group.memberIds.size} anggota · ${if (group.qaMode) "Mode Tanya Jawab aktif" else "Mode Tanya Jawab mati"}",
+                    text = "${group.memberIds.size} anggota · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
                     fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text("Tanya Jawab", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
-            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Tanya Jawab",
+                fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                modifier = Modifier.weight(1f),
+            )
             Switch(
                 checked = group.qaMode,
                 onCheckedChange = onToggleQa,
@@ -542,6 +638,7 @@ fun NfdGroupChat(
                     uncheckedBorderColor = p.edgeSoft,
                 ),
             )
+        }
         }
         if (relayRunning) {
             Row(
@@ -558,12 +655,64 @@ fun NfdGroupChat(
                 NfdButton(text = "Berhenti", onClick = onStopRelay)
             }
         }
+        // Bar pesan dipin (ala Muse Multi): ketuk = lompat ke pesan
+        // itu + sorot; Lepas = cabut pin.
+        if (pinnedMsg != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(p.glassSoft)
+                    .border(1.dp, p.gold, RoundedCornerShape(12.dp))
+                    .clickable { jumpTarget = pinnedMsg.messageId }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(text = "📌", fontSize = 14.sp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Pesan dipin • ${pinnedMsg.label}",
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp, color = p.gold,
+                    )
+                    Text(
+                        text = pinnedMsg.text,
+                        fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = "Lepas",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp, color = p.gold,
+                    modifier = Modifier
+                        .clickable {
+                            TeamStore.sendMarker(context, TeamStore.unpinMessage(context, group.name))
+                            TeamStore.sendMarker(context, "📌 Pin dilepas oleh Bos.")
+                            pinTick++
+                        }
+                        .padding(6.dp),
+                )
+            }
+        }
+        // Isi chat (daftar pesan + composer) digeser visual mengikuti
+        // keyboard; header + bar Tanya Jawab tetap diam. clipToBounds
+        // memotong daftar yang terangkat supaya tidak menimpa header.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .clipToBounds()
+                .graphicsLayer { translationY = -imeBottomPx.toFloat() },
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
             items(messages, key = { it.id }) { msg ->
@@ -580,9 +729,22 @@ fun NfdGroupChat(
                             me = me,
                             sys = sys,
                             fromColor = senderColor,
+                            highlighted = msg.id == highlightId || msg.id in selectedIds,
+                            replyToLabel = msg.replyToLabel,
+                            replyToText = msg.replyToText,
+                            onQuoteClick = {
+                                findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText)
+                                    ?.let { jumpTarget = it }
+                            },
                             modifier = Modifier
                                 .align(if (me) Alignment.CenterEnd else Alignment.CenterStart)
-                                .combinedClickable(onClick = {}, onLongClick = { msgMenu = msg }),
+                                .combinedClickable(
+                                    onClick = { if (selectionMode && msg.senderId != "system") toggleSelect(msg) },
+                                    onLongClick = {
+                                        if (msg.senderId == "system") return@combinedClickable
+                                        if (selectionMode) toggleSelect(msg) else msgMenu = msg
+                                    },
+                                ),
                         )
                     }
                 } else {
@@ -603,12 +765,83 @@ fun NfdGroupChat(
                             me = false,
                             sys = false,
                             fromColor = senderColor,
+                            highlighted = msg.id == highlightId || msg.id in selectedIds,
+                            replyToLabel = msg.replyToLabel,
+                            replyToText = msg.replyToText,
+                            onQuoteClick = {
+                                findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText)
+                                    ?.let { jumpTarget = it }
+                            },
                             modifier = Modifier
                                 .weight(1f, fill = false)
-                                .combinedClickable(onClick = {}, onLongClick = { msgMenu = msg }),
+                                .combinedClickable(
+                                    onClick = { if (selectionMode) toggleSelect(msg) },
+                                    onLongClick = {
+                                        if (selectionMode) toggleSelect(msg) else msgMenu = msg
+                                    },
+                                ),
                         )
                     }
                 }
+            }
+        }
+        // Bar balasan (ala Muse Multi): "Membalas Nama" + kutipan.
+        if (replyTarget != null) {
+            val target = replyTarget!!
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(p.glassSoft)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Membalas ${target.senderLabel}",
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp, color = p.gold,
+                    )
+                    Text(
+                        text = BridgeQuote.displayText(target.text).ifBlank { "Lampiran" },
+                        fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = "✕",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp, color = p.inkSoft,
+                    modifier = Modifier.clickable { replyTarget = null }.padding(6.dp),
+                )
+            }
+        }
+        // Bar mode pilih (ala Muse Multi): "N dipilih" + Salin + Batal.
+        if (selectionMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(p.glassStrong)
+                    .border(1.dp, p.gold, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "${selectedIds.size} dipilih",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp, color = p.ink,
+                    modifier = Modifier.weight(1f),
+                )
+                NfdButton(text = "Salin", onClick = {
+                    copyMessages(messages.filter { it.id in selectedIds })
+                    selectedIds = emptySet()
+                })
+                NfdButton(text = "Batal", onClick = { selectedIds = emptySet() })
             }
         }
         Row(
@@ -625,12 +858,16 @@ fun NfdGroupChat(
             )
             NfdButton(text = "Kirim", solid = true, onClick = {
                 if (input.isBlank()) return@NfdButton
-                onSend(input)
+                onSend(input, replyTarget)
                 input = ""
+                replyTarget = null
             })
         }
-        }
-        // Menu long-press gelembung: Salin (+ Edit untuk pesan sendiri).
+            } // Column dalam Box geser
+        } // Box geser (isi chat)
+        } // Column luar
+        // Menu long-press pesan ala Muse Multi (MessageActionMenu):
+        // Balas, Salin, Pin, Pilih, Edit (pesan sendiri saja).
         msgMenu?.let { msg ->
             AlertDialog(
                 onDismissRequest = { msgMenu = null },
@@ -641,13 +878,56 @@ fun NfdGroupChat(
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
+                            text = "Balas",
+                            fontFamily = NeueEinstellung, fontSize = 16.sp, color = p.ink,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    replyTarget = msg
+                                    // Tag/mention pengirim di composer
+                                    // (kecuali pesan sendiri).
+                                    if (msg.senderId != "user" && !input.startsWith("@")) {
+                                        input = "@${msg.senderLabel} $input"
+                                    }
+                                    msgMenu = null
+                                }
+                                .padding(vertical = 10.dp),
+                        )
+                        Text(
                             text = "Salin",
                             fontFamily = NeueEinstellung, fontSize = 16.sp, color = p.ink,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    clipboard.setText(AnnotatedString(msg.text))
-                                    Toast.makeText(context, "Tersalin", Toast.LENGTH_SHORT).show()
+                                    copyMessages(listOf(msg))
+                                    msgMenu = null
+                                }
+                                .padding(vertical = 10.dp),
+                        )
+                        Text(
+                            text = "Pin",
+                            fontFamily = NeueEinstellung, fontSize = 16.sp, color = p.ink,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    TeamStore.sendMarker(context, TeamStore.pinMessage(
+                                        context, group.id, group.name, msg.id, msg.senderLabel,
+                                        BridgeQuote.displayText(msg.text)))
+                                    TeamStore.sendMarker(context,
+                                        "📌 Pesan dipin oleh Bos: ${msg.senderLabel}: ${BridgeQuote.displayText(msg.text).take(200)}")
+                                    pinTick++
+                                    Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
+                                    msgMenu = null
+                                }
+                                .padding(vertical = 10.dp),
+                        )
+                        Text(
+                            text = "Pilih",
+                            fontFamily = NeueEinstellung, fontSize = 16.sp, color = p.ink,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedIds = setOf(msg.id)
                                     msgMenu = null
                                 }
                                 .padding(vertical = 10.dp),

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,10 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -59,6 +63,8 @@ fun NfdButton(
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
             color = if (solid) p.btnInk else p.ink,
+            // v0.1.1: teks pil tidak boleh wrap/potong ("Sinkron kuota").
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -91,6 +97,8 @@ fun NfdChip(
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp,
             color = if (on) p.btnInk else p.ink,
+            // v0.1.1: teks chip satu baris, tidak wrap di tengah kata.
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -207,22 +215,23 @@ fun StatusPill(status: String, modifier: Modifier = Modifier) {
 @Composable
 fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
     val p = NfdColors
-    Row(
+    // v0.1.1: susun VERTIKAL seperti .view-head Baru 6 saat layar
+    // sempit (flex-wrap: wrap) — judul dapat lebar penuh sehingga
+    // tidak terjepit jadi "Grup & broadca st"; subtitle di bawahnya.
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.Bottom,
     ) {
-        Box(modifier = Modifier.weight(1f)) { title() }
+        Box(modifier = Modifier.fillMaxWidth()) { title() }
         if (subtitle.isNotBlank()) {
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = subtitle,
                 fontFamily = NeueEinstellung,
                 fontSize = 15.sp,
                 color = p.inkSoft,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -232,27 +241,21 @@ fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
 @Composable
 fun SerifTitle(before: String, gold: String, after: String = "") {
     val p = NfdColors
-    // Dibangun manual supaya kata emas bisa miring.
-    androidx.compose.foundation.layout.Row {
-        Text(
-            text = before,
-            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-            fontSize = 28.sp, color = p.ink,
-        )
-        Text(
-            text = gold,
-            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-            fontSize = 28.sp, color = p.gold,
-        )
-        if (after.isNotEmpty()) {
-            Text(
-                text = after,
-                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                fontSize = 28.sp, color = p.ink,
-            )
-        }
-    }
+    // v0.1.1: SATU Text (AnnotatedString) supaya judul tidak pernah
+    // terpotong di tengah kata — dulu Row 3 Text, "broadcast" bisa
+    // wrap jadi "broadca st" saat lebar dijepit SectionHead lama.
+    Text(
+        text = buildAnnotatedString {
+            append(before)
+            withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = p.gold)) {
+                append(gold)
+            }
+            append(after)
+        },
+        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+        fontSize = 28.sp, color = p.ink,
+        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** Gelembung pesan (file: .msg). */
@@ -264,6 +267,12 @@ fun MessageBubble(
     sys: Boolean,
     fromColor: Color? = null,
     modifier: Modifier = Modifier,
+    /** v0.1.1: sorot emas saat chat melompat ke pesan ini. */
+    highlighted: Boolean = false,
+    /** v0.1.1: kutipan di atas bubble — ketuk = lompat ke pesan dikutip. */
+    replyToLabel: String? = null,
+    replyToText: String? = null,
+    onQuoteClick: (() -> Unit)? = null,
 ) {
     val p = NfdColors
     if (sys) {
@@ -288,15 +297,46 @@ fun MessageBubble(
     Box(
         modifier = modifier
             .fillMaxWidth(0.88f)
+            .background(
+                if (me) (if (highlighted) p.gold2.copy(alpha = 0.45f) else p.bubbleMe)
+                else p.bubbleThem,
+                shape,
+            )
             .then(
-                if (me) Modifier.background(p.bubbleMe, shape)
-                else Modifier
-                    .background(p.bubbleThem, shape)
-                    .border(1.dp, p.edgeSoft, shape)
+                when {
+                    highlighted -> Modifier.border(2.dp, p.gold, shape)
+                    !me -> Modifier.border(1.dp, p.edgeSoft, shape)
+                    else -> Modifier
+                }
             )
             .padding(horizontal = 16.dp, vertical = 11.dp),
     ) {
         androidx.compose.foundation.layout.Column {
+            if (replyToLabel != null && replyToText != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(p.glassSoft)
+                        .then(if (onQuoteClick != null) Modifier.clickable(onClick = onQuoteClick) else Modifier)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                ) {
+                    Column {
+                        Text(
+                            text = replyToLabel,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp, color = p.gold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = replyToText,
+                            fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+            }
             if (from != null) {
                 Text(
                     text = from.uppercase(),
@@ -319,4 +359,28 @@ fun MessageBubble(
             )
         }
     }
+}
+
+/**
+ * v0.1.1: cari id pesan yang dikutip (label + isi kutipan) — pesan
+ * kutipan hanya menyimpan label + isi, tanpa id. Cocokkan dari akhir
+ * daftar (pesan terbaru dulu); isi kutipan dipotong 200 karakter
+ * saat encode, jadi cocokkan prefix (min. 8 karakter supaya tidak
+ * salah kena pesan pendek). Null bila tidak ketemu.
+ */
+fun findQuotedMessageId(
+    messages: List<LocalGroupMessage>,
+    label: String?,
+    quoted: String?,
+): String? {
+    if (label.isNullOrBlank() || quoted.isNullOrBlank()) return null
+    val q = quoted.trim()
+    for (i in messages.indices.reversed()) {
+        val m = messages[i]
+        if (!m.senderLabel.equals(label, ignoreCase = true)) continue
+        val clean = com.nfd.multi.BridgeQuote.displayText(m.text)
+        if (clean == q) return m.id
+        if (q.length >= 8 && (clean.startsWith(q) || q.startsWith(clean))) return m.id
+    }
+    return null
 }
