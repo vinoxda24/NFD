@@ -88,11 +88,19 @@ fun ObrolanPage(
     onRunDiscussion: (String) -> Unit,
     onClearAgentLog: (NfdAgent) -> Unit,
     onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
 ) {
     val p = NfdColors
     var activePeer by remember { mutableStateOf(0) }
     var input by remember { mutableStateOf("") }
     val notices = remember { mutableStateListOf<String>() }
+    // v0.1.8: pencarian top bar — filter daftar agen by nama/peran.
+    // activePeer tetap indeks ke daftar penuh (klik memakai indexOf).
+    val shownAgents = agents.filter {
+        searchQuery.isBlank() ||
+            it.name.contains(searchQuery, ignoreCase = true) ||
+            it.role.contains(searchQuery, ignoreCase = true)
+    }
     val activeAgent = agents.getOrNull(activePeer.coerceIn(0, (agents.size - 1).coerceAtLeast(0)))
     val activeAccount = activeAgent?.let { agent ->
         accounts.firstOrNull { it.label == agent.accountLabel }
@@ -126,7 +134,8 @@ fun ObrolanPage(
                         .padding(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    agents.forEachIndexed { index, agent ->
+                    shownAgents.forEach { agent ->
+                        val index = agents.indexOf(agent)
                         val on = index == activePeer
                         val color = hexColor(agent.colorHex)
                         Row(
@@ -324,8 +333,15 @@ fun AktivitasPage(
     feedItems: List<FeedItem>,
     telemetry: HomeTelemetry? = null,
     onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
 ) {
     val p = NfdColors
+    // v0.1.8: pencarian top bar — filter umpan kejadian by teks/pengirim.
+    val shownFeed = feedItems.filter {
+        searchQuery.isBlank() ||
+            it.text.contains(searchQuery, ignoreCase = true) ||
+            it.who.contains(searchQuery, ignoreCase = true)
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -410,14 +426,14 @@ fun AktivitasPage(
         // Umpan (file: .feed-card).
         GlassCard(shape = RoundedCornerShape(26.dp)) {
             Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
-                if (feedItems.isEmpty()) {
+                if (shownFeed.isEmpty()) {
                     Text(
                         text = "Belum ada kejadian.",
                         fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
                         modifier = Modifier.padding(vertical = 10.dp),
                     )
                 }
-                feedItems.forEachIndexed { index, item ->
+                shownFeed.forEachIndexed { index, item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

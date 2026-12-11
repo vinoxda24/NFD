@@ -29,10 +29,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -152,6 +155,10 @@ fun NfdHome(
     val p = NfdColors
     val hazeState = LocalHazeState.current
     var showGlassLab by remember { mutableStateOf(false) }
+    // v0.1.8: pencarian top bar — kolom tersembunyi sampai ikon
+    // pencarian diklik; query memfilter daftar tab yang aktif.
+    var showSearch by remember { mutableStateOf(false) }
+    var homeQuery by remember { mutableStateOf("") }
     Box(modifier = Modifier.fillMaxSize()) {
         // Lapisan sumber blur: latar + konten scroll.
         Box(
@@ -170,7 +177,37 @@ fun NfdHome(
                     onTabSelected = onTabSelected,
                     onSyncQuotas = actions.onSyncQuotas,
                     syncing = syncing,
+                    searchOpen = showSearch,
+                    onSearchClick = {
+                        if (showSearch) homeQuery = ""
+                        showSearch = !showSearch
+                    },
+                    onOpenGlassLab = { showGlassLab = true },
                 )
+                // Kolom pencarian — hanya muncul setelah ikon
+                // pencarian diklik (v0.1.8).
+                if (showSearch) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        NfdField(
+                            value = homeQuery,
+                            onValueChange = { homeQuery = it },
+                            placeholder = "Cari…",
+                            modifier = Modifier.weight(1f),
+                        )
+                        TopBarIconButton(
+                            icon = Icons.Rounded.Close,
+                            description = "Tutup pencarian",
+                            tint = p.ink,
+                            onClick = { showSearch = false; homeQuery = "" },
+                        )
+                    }
+                }
                 // SATU scrollable vertikal per layar (perbaikan crash
                 // v0.1.1): halaman mengatur scroll-nya sendiri di dalam
                 // Box berbatas ini — TIDAK bersarang di LazyColumn.
@@ -186,6 +223,7 @@ fun NfdHome(
                                 onAgentsChanged = actions.onAgentsChanged,
                                 onChangeAccountPhoto = actions.onChangeAccountPhoto,
                                 onOpenGlassLab = { showGlassLab = true },
+                                searchQuery = homeQuery,
                             )
                             NfdTab.AKUN -> AkunPage(
                                 accounts = accounts,
@@ -200,6 +238,7 @@ fun NfdHome(
                                 onExportBackup = actions.onExportBackup,
                                 onImportBackup = actions.onImportBackup,
                                 onOpenGlassLab = { showGlassLab = true },
+                                searchQuery = homeQuery,
                             )
                             NfdTab.GRUP -> GrupPage(
                                 groups = groups,
@@ -224,6 +263,7 @@ fun NfdHome(
                                 onChangeGroupPhoto = actions.onChangeGroupPhoto,
                                 onStopRelay = actions.onStopRelay,
                                 onOpenGlassLab = { showGlassLab = true },
+                                searchQuery = homeQuery,
                             )
                             NfdTab.OBROLAN -> ObrolanPage(
                                 agents = agents,
@@ -234,6 +274,7 @@ fun NfdHome(
                                 onRunDiscussion = actions.onRunDiscussion,
                                 onClearAgentLog = actions.onClearAgentLog,
                                 onOpenGlassLab = { showGlassLab = true },
+                                searchQuery = homeQuery,
                             )
                             NfdTab.AKTIVITAS -> AktivitasPage(
                                 accounts = accounts,
@@ -243,6 +284,7 @@ fun NfdHome(
                                 feedItems = feedItems,
                                 telemetry = telemetry,
                                 onOpenGlassLab = { showGlassLab = true },
+                                searchQuery = homeQuery,
                             )
                         }
                 }
@@ -276,6 +318,9 @@ private fun TopBar(
     onTabSelected: (NfdTab) -> Unit,
     onSyncQuotas: () -> Unit,
     syncing: Boolean,
+    searchOpen: Boolean = false,
+    onSearchClick: () -> Unit = {},
+    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -352,8 +397,63 @@ private fun TopBar(
                     glass = true,
                     enabled = !syncing,
                 )
+                Spacer(modifier = Modifier.width(8.dp))
+                // v0.1.8: IKON PENCARIAN + IKON SETING di top bar
+                // (ala Muse Multi) — ketuk pencarian untuk membuka
+                // kolom pencarian (tersembunyi sampai diklik); ketuk
+                // gerigi untuk membuka Lab Kaca.
+                TopBarIconButton(
+                    icon = Icons.Rounded.Search,
+                    description = if (searchOpen) "Tutup pencarian" else "Cari",
+                    tint = if (searchOpen) p.gold else p.ink,
+                    onClick = onSearchClick,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                TopBarIconButton(
+                    icon = Icons.Rounded.Settings,
+                    description = "Lab Kaca",
+                    tint = p.gold,
+                    onClick = onOpenGlassLab,
+                )
             }
         }
+    }
+}
+
+/** Tombol ikon kaca bulat 36dp di top bar (pencarian, gerigi, tutup). */
+@Composable
+private fun TopBarIconButton(
+    icon: ImageVector,
+    description: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val p = NfdColors
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .then(
+                if (hazeState != null) {
+                    Modifier.hazeChild(state = hazeState) {
+                        blurRadius = lab.blurDp.dp
+                        backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
+                        noiseFactor = 0f
+                    }
+                } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
+            )
+            .border(1.dp, p.edge, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -502,6 +602,7 @@ private fun AgenPage(
     onAgentsChanged: (List<NfdAgent>) -> Unit,
     onChangeAccountPhoto: (MuseAccount) -> Unit = {},
     onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
 ) {
     val p = NfdColors
     var name by remember { mutableStateOf("") }
@@ -509,6 +610,12 @@ private fun AgenPage(
     var pickedColor by remember { mutableStateOf(AGENT_COLORS[0]) }
     var pickedAccount by remember { mutableStateOf(accounts.firstOrNull()?.label ?: "") }
     var deleteTarget by remember { mutableStateOf<NfdAgent?>(null) }
+    // v0.1.8: pencarian top bar — filter kartu agen by nama/peran.
+    val shownAgents = agents.filter {
+        searchQuery.isBlank() ||
+            it.name.contains(searchQuery, ignoreCase = true) ||
+            it.role.contains(searchQuery, ignoreCase = true)
+    }
     // Menu long-press kartu agen: Edit, Hapus, Tambah (satu-satunya
     // penempatan menu opsi — bukan tombol titik tiga di header).
     var menuAgent by remember { mutableStateOf<NfdAgent?>(null) }
@@ -525,7 +632,7 @@ private fun AgenPage(
             onOpenGlassLab = onOpenGlassLab,
         )
         // Kartu agen, 2 kolom.
-        agents.chunked(2).forEach { row ->
+        shownAgents.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 row.forEach { agent ->
                     AgentCard(
@@ -829,6 +936,7 @@ private fun AkunPage(
     onExportBackup: () -> Unit = {},
     onImportBackup: () -> Unit = {},
     onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
 ) {
     val p = NfdColors
     val context = LocalContext.current
@@ -841,7 +949,9 @@ private fun AkunPage(
 
     val shown = accounts.filter { a ->
         (filter == NfdAccountFilter.SEMUA || accountStatusOf(a) == filter.name.lowercase()) &&
-            (query.isBlank() || a.label.contains(query, ignoreCase = true))
+            (query.isBlank() || a.label.contains(query, ignoreCase = true)) &&
+            // v0.1.8: pencarian top bar — filter akun by label.
+            (searchQuery.isBlank() || a.label.contains(searchQuery, ignoreCase = true))
     }
 
     Column(
@@ -1102,6 +1212,7 @@ private fun GrupPage(
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onStopRelay: () -> Unit,
     onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
 ) {
     val p = NfdColors
     var showCreate by remember { mutableStateOf(false) }
@@ -1119,11 +1230,13 @@ private fun GrupPage(
     val pribadiCount = groups.count { it.privateAccountId != null }
     val grupCount = groups.count { it.privateAccountId == null }
     val visibleGroups = groups.filter {
-        when (filter) {
+        val byFilter = when (filter) {
             "pribadi" -> it.privateAccountId != null
             "semua" -> true
             else -> it.privateAccountId == null
         }
+        // v0.1.8: pencarian top bar — filter grup by nama.
+        byFilter && (searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true))
     }.sortedWith(compareByDescending<LocalGroup> { it.pinned }.thenBy { it.name })
 
     Column(
