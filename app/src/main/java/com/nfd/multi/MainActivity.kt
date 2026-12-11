@@ -81,6 +81,7 @@ import com.nfd.multi.ui.DailyActivityPoint
 import com.nfd.multi.ui.FeedItem
 import com.nfd.multi.ui.GlassLabState
 import com.nfd.multi.ui.GroupAttachment
+import com.nfd.multi.ui.GroupAttachAction
 import com.nfd.multi.ui.HomeTelemetry
 import com.nfd.multi.ui.LocalGroup
 import com.nfd.multi.ui.LocalGroupMessage
@@ -599,7 +600,40 @@ class MainActivity : ComponentActivity() {
                             relayRunning = relayRunningGroupId == currentOpenGroup.id,
                             relayStatusText = relayStatusText,
                             onBack = { openGroup = null; openGroupMessageId = null },
-                            onSend = { text, reply -> sendGroupMessage(currentOpenGroup, text, replyTo = reply) },
+                            onSend = { text, reply -> sendGroupMessage(currentOpenGroup, text, attachments = pendingGroupAttachments, replyTo = reply) },
+                            onSendMarkerText = { text -> sendTeamMarker(currentOpenGroup, text) },
+                            pendingAttachments = pendingGroupAttachments,
+                            onRemoveAttachment = { att -> pendingGroupAttachments = pendingGroupAttachments - att },
+                            onAttachAction = { action ->
+                                when (action) {
+                                    GroupAttachAction.CAMERA -> {
+                                        if (isCameraGranted()) launchCamera()
+                                        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    }
+                                    GroupAttachAction.PHOTO -> photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                    GroupAttachAction.VIDEO -> videoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+                                    )
+                                    GroupAttachAction.AUDIO -> audioPickerLauncher.launch("audio/*")
+                                    GroupAttachAction.FILE -> filePickerLauncher.launch("*/*")
+                                    GroupAttachAction.POLL -> { /* dialog polling di UI */ }
+                                }
+                            },
+                            onCreatePoll = { question, options ->
+                                val marker = TeamStore.addPoll(this, currentOpenGroup.id, currentOpenGroup.name, question, options)
+                                if (marker != null) {
+                                    sendTeamMarker(currentOpenGroup, marker)
+                                    Toast.makeText(this, "Polling dibuat", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(this, "Polling butuh pertanyaan + minimal 2 pilihan.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            onVotePoll = { pollId, idx ->
+                                val marker = TeamStore.votePoll(this, pollId, idx, currentOpenGroup.name)
+                                if (marker != null) sendTeamMarker(currentOpenGroup, marker)
+                            },
                             onToggleQa = { enabled -> setGroupQaMode(currentOpenGroup, enabled) },
                             onSetTransportMode = { mode -> setTransportMode(currentOpenGroup, mode) },
                             onSetRelayRounds = { rounds -> setGroupRelay(currentOpenGroup, currentOpenGroup.relayEnabled, rounds) },
@@ -1282,6 +1316,22 @@ class MainActivity : ComponentActivity() {
         if (cleanMode == "bridge") {
             val fresh = updated.firstOrNull { it.id == group.id } ?: return
             lifecycleScope.launch { syncBridgeGroup(fresh, null, reportError = true) }
+        }
+    }
+
+    /**
+     * v0.1.8: kirim marker fitur tim (pin/polling/vote) ke semua jalur
+     * yang dipakai grup — Bridge (bila diatur, via TeamStore) + realtime
+     * bila mode SKY (marker realtime DIIMPOR service sebagai marker,
+     * bukan chat). Sebelumnya pin hanya lewat Bridge, jadi grup SKY
+     * tidak pernah menerima pin Bos.
+     */
+    private fun sendTeamMarker(group: LocalGroup, markerText: String?) {
+        if (markerText.isNullOrBlank()) return
+        TeamStore.sendMarker(this, markerText)
+        val fresh = groups.firstOrNull { it.id == group.id } ?: group
+        if (fresh.transportMode == "realtime" && BridgeSettingsStore.load(this).isConfigured) {
+            sendRealtimeMessage(fresh, markerText)
         }
     }
 

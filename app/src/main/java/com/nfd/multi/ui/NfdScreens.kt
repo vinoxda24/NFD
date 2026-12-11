@@ -403,10 +403,16 @@ private fun TopBar(
                 // (ala Muse Multi) — ketuk pencarian untuk membuka
                 // kolom pencarian (tersembunyi sampai diklik); ketuk
                 // gerigi untuk membuka Lab Kaca.
+                // v0.1.8: warna ikon pencarian NGIKUT DYNAMIC — sama
+                // seperti ikon dock: terbuka = p.gold; tertutup =
+                // p.gold 55% saat Tema Warna Dinamis nyala, p.inkSoft
+                // saat mati. (Gerigi sudah p.gold.)
                 TopBarIconButton(
                     icon = Icons.Rounded.Search,
                     description = if (searchOpen) "Tutup pencarian" else "Cari",
-                    tint = if (searchOpen) p.gold else p.ink,
+                    tint = if (searchOpen) p.gold
+                        else if (lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) p.gold.copy(alpha = 0.55f)
+                        else p.inkSoft,
                     onClick = onSearchClick,
                 )
                 Spacer(modifier = Modifier.width(6.dp))

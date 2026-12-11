@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,8 +33,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Poll
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -483,6 +492,9 @@ fun AktivitasPage(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+// v0.1.8: pilihan menu lampiran di composer chat grup (tombol "+").
+enum class GroupAttachAction { CAMERA, PHOTO, VIDEO, AUDIO, FILE, POLL }
+
 fun NfdGroupChat(
     group: LocalGroup,
     messages: List<LocalGroupMessage>,
@@ -497,6 +509,17 @@ fun NfdGroupChat(
     onChangeSenderPhoto: (String) -> Unit = {},
     onEditMessage: (LocalGroupMessage, String) -> Unit = { _, _ -> },
     onStopRelay: () -> Unit,
+    /** v0.1.8: kirim marker fitur tim (pin/polling) — MainActivity
+     *  merutekan ke Bridge bila diatur + realtime bila mode SKY,
+     *  supaya anggota lain menerima pin/polling Bos. */
+    onSendMarkerText: (String) -> Unit = {},
+    /** v0.1.8: lampiran yang sudah dipilih (tombol "+") tapi belum
+     *  dikirim — ditampilkan sebagai chip di atas composer. */
+    pendingAttachments: List<GroupAttachment> = emptyList(),
+    onRemoveAttachment: (GroupAttachment) -> Unit = {},
+    onAttachAction: (GroupAttachAction) -> Unit = {},
+    onCreatePoll: (String, List<String>) -> Unit = { _, _ -> },
+    onVotePoll: (String, Int) -> Unit = { _, _ -> },
     /** v0.1.6: kontrol grup pindah dari kartu daftar ke layar chat
      *  (tab Grup kini ringkas ala Muse Multi; kontrol tinggal di
      *  chat seperti GroupChatView Muse Multi). */
@@ -547,11 +570,69 @@ fun NfdGroupChat(
     var replyTarget by remember { mutableStateOf<LocalGroupMessage?>(null) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val selectionMode = selectedIds.isNotEmpty()
-    // Pin ala Muse Multi (TeamStore): dibaca ulang tiap pinTick dan
-    // tiap pesan baru (pin dari anggota lain ikut masuk).
+    // Pin ala Muse Multi (TeamStore): dibaca ulang tiap pinTick,
+    // tiap pesan baru, DAN tiap 5 detik selama chat terbuka — pin
+    // dari anggota lain yang masuk lewat impor Bridge/realtime
+    // (marker difilter dari pesan terlihat) kini tampil live tanpa
+    // harus buka ulang chat.
     var pinTick by remember { mutableStateOf(0) }
-    val pinnedMsg = remember(pinTick, messages.size) {
+    var refreshTick by remember { mutableStateOf(0) }
+    LaunchedEffect(group.id) {
+        while (true) {
+            delay(5000)
+            refreshTick++
+        }
+    }
+    val pinnedMsg = remember(pinTick, refreshTick, messages.size) {
         runCatching { TeamStore.pinned(context, group.id, group.name) }.getOrNull()
+    }
+    // v0.1.8: polling aktif di grup ini (TeamStore) — dibaca ulang
+    // tiap refreshTick supaya polling/vote dari anggota lain ikut
+    // tampil live.
+    val polls = remember(pinTick, refreshTick, group.id) {
+        runCatching { TeamStore.polls(context, group.id, group.name) }.getOrNull() ?: emptyList()
+    }
+    // v0.1.8: menu lampiran "+" + dialog buat polling.
+    var attachMenuOpen by remember { mutableStateOf(false) }
+    var pollDialogOpen by remember { mutableStateOf(false) }
+    var pollQuestion by remember { mutableStateOf("") }
+    val pollOptions = remember { mutableStateListOf("", "") }
+    // Pilihan polling yang sudah Bos vote (lokal, untuk sorot).
+    var myVotes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    // v0.1.8: label anggota grup — akun grup + pengirim yang pernah
+    // berkirim di grup ini (mencakup anggota Bridge tanpa akun
+    // lokal). Dipakai ulang pemilih mention DAN baris chip anggota.
+    val memberLabels = remember(group.memberIds, accounts, messages) {
+        val fromAccounts = accounts.filter { it.id in group.memberIds }.map { it.label }
+        val fromMessages = messages.map { it.senderLabel }
+            .filter { it != "system" && it != "Kamu" }
+            .distinct()
+        (fromAccounts + fromMessages.filter { it !in fromAccounts }).distinct()
+    }
+    // Waktu aktif terakhir per label pengirim (epochMs pesan terakhir).
+    val lastActiveByLabel = remember(messages) {
+        messages.groupBy { it.senderLabel }
+            .mapValues { (_, msgs) -> msgs.maxOf { it.epochMs } }
+    }
+    // Peran agen per label akun (misal "senior"/Koordinator).
+    val roleByLabel = remember(agents) {
+        agents.associate { it.accountLabel to it.role }
+    }
+    // Label Bos sendiri: pesannya tersimpan sebagai "Kamu" — tampil
+    // sebagai label akun agen NFD (bila ada), kalau tidak "Bos".
+    val bosLabel = remember(agents) {
+        agents.firstOrNull { it.name == "NFD" }?.accountLabel ?: "Bos"
+    }
+    fun displayMemberLabel(raw: String): String = if (raw == "Kamu") bosLabel else raw
+    fun lastActiveText(epochMs: Long?): String {
+        if (epochMs == null) return ""
+        val diffMin = ((System.currentTimeMillis() - epochMs) / 60000L).coerceAtLeast(0)
+        return when {
+            diffMin < 1 -> "baru saja"
+            diffMin < 60 -> "${diffMin}m"
+            diffMin < 24 * 60 -> "${diffMin / 60}j"
+            else -> "${diffMin / (24 * 60)}h"
+        }
     }
     fun toggleSelect(msg: LocalGroupMessage) {
         selectedIds = if (msg.id in selectedIds) selectedIds - msg.id else selectedIds + msg.id
@@ -677,6 +758,29 @@ fun NfdGroupChat(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
+            // v0.1.8: warna ikon cari + gerigi NGIKUT DYNAMIC — sama
+            // seperti ikon dock: aktif = p.gold (aksen dinamis saat
+            // Tema Warna Dinamis nyala, emas Kaca Elegan saat mati);
+            // nonaktif = p.gold 55% saat dynamic, p.inkSoft saat mati.
+            val dynamicIcons = lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val iconTintIdle = if (dynamicIcons) p.gold.copy(alpha = 0.55f) else p.inkSoft
+            // v0.1.8: DOT STATUS grup di samping ikon pencarian (ala
+            // dot kuning M-muse Velix): SKY/realtime = emas, Bridge =
+            // hijau, WebView = abu; relay berjalan = hijau.
+            val dotColor = when {
+                relayRunning -> Color(0xFF58B368)
+                group.transportMode == "realtime" -> p.gold
+                group.transportMode == "bridge" -> Color(0xFF58B368)
+                else -> p.inkSoft
+            }
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+                    .border(1.dp, p.edge, CircleShape),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
             // v0.1.8: ikon PENCARIAN di header chat grup (ala video
             // M-muse Velix) — ketuk untuk membuka kolom pencarian
             // di bawah header; ketuk lagi untuk menutup.
@@ -695,7 +799,7 @@ fun NfdGroupChat(
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = if (chatSearchOpen) "Tutup pencarian" else "Cari di grup ini",
-                    tint = if (chatSearchOpen) p.gold else p.ink,
+                    tint = if (chatSearchOpen) p.gold else iconTintIdle,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -715,11 +819,74 @@ fun NfdGroupChat(
                 Icon(
                     imageVector = Icons.Rounded.Settings,
                     contentDescription = if (controlsOpen) "Tutup kontrol grup" else "Buka kontrol grup",
-                    tint = p.ink,
+                    tint = if (controlsOpen) p.gold else iconTintIdle,
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
+        }
+        // v0.1.8: BARIS CHIP ANGGOTA di bawah header (ala screenshot
+        // M-muse Velix) — scroll horizontal, satu chip per anggota:
+        // nama + waktu aktif terakhir (+ peran emas bila ada, misal
+        // "senior"). Ketuk chip = sisipkan @nama ke composer.
+        val chipMembers = remember(memberLabels, lastActiveByLabel, roleByLabel, bosLabel) {
+            (memberLabels + "Kamu").distinct()
+                .map { raw ->
+                    val label = displayMemberLabel(raw)
+                    Triple(label, lastActiveText(lastActiveByLabel[raw]), roleByLabel[label] ?: "")
+                }
+                .distinctBy { it.first }
+        }
+        if (chipMembers.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                chipMembers.forEach { (label, activeText, role) ->
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .then(
+                                if (hazeState != null) Modifier.hazeChild(state = hazeState) {
+                                    blurRadius = lab.blurDp.dp
+                                    backgroundColor = p.glassSoft
+                                    noiseFactor = 0f
+                                } else Modifier.background(p.glassSoft, RoundedCornerShape(999.dp))
+                            )
+                            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                            .clickable {
+                                val mention = "@$label "
+                                input = if (input.isBlank()) mention else "$input$mention"
+                            }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp, color = p.ink, maxLines = 1,
+                        )
+                        if (activeText.isNotBlank()) {
+                            Text(
+                                text = activeText,
+                                fontFamily = NeueEinstellung, fontSize = 12.sp,
+                                color = p.inkSoft, maxLines = 1,
+                            )
+                        }
+                        if (role.isNotBlank()) {
+                            Text(
+                                text = role,
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp, color = p.gold, maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
         }
         // Kolom pencarian — hanya muncul setelah ikon cari di
         // header diklik (ala video M-muse Velix).
@@ -881,12 +1048,85 @@ fun NfdGroupChat(
                     fontSize = 12.sp, color = p.gold,
                     modifier = Modifier
                         .clickable {
-                            TeamStore.sendMarker(context, TeamStore.unpinMessage(context, group.name))
-                            TeamStore.sendMarker(context, "📌 Pin dilepas oleh Bos.")
+                            onSendMarkerText(TeamStore.unpinMessage(context, group.name))
+                            onSendMarkerText("📌 Pin dilepas oleh Bos.")
                             pinTick++
                         }
                         .padding(6.dp),
                 )
+            }
+        }
+        // v0.1.8: POLLING AKTIF di grup ini — kartu kaca per polling
+        // (dari TeamStore, ikut marker anggota lain): pertanyaan +
+        // pilihan yang bisa diketuk untuk vote, jumlah + bilah suara.
+        if (polls.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 220.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                polls.forEach { poll ->
+                    val totalVotes = poll.options.sumOf { it.votes }
+                    GlassCard(shape = RoundedCornerShape(18.dp)) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = "📊 ${poll.question}",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp, color = p.ink,
+                            )
+                            poll.options.forEachIndexed { idx, opt ->
+                                val voted = myVotes[poll.id] == idx
+                                val fraction = if (totalVotes > 0) opt.votes.toFloat() / totalVotes else 0f
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(if (voted) p.gold.copy(alpha = 0.25f) else p.glassSoft)
+                                        .border(1.dp, if (voted) p.gold else p.edgeSoft, RoundedCornerShape(999.dp))
+                                        .clickable {
+                                            onVotePoll(poll.id, idx)
+                                            myVotes = myVotes + (poll.id to idx)
+                                            pinTick++
+                                        },
+                                ) {
+                                    if (fraction > 0f) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(fraction)
+                                                .height(32.dp)
+                                                .background(p.gold.copy(alpha = 0.25f)),
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = opt.text,
+                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.sp, color = p.ink,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = "${opt.votes}",
+                                            fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         // Isi chat (daftar pesan + composer) digeser visual mengikuti
@@ -1059,13 +1299,6 @@ fun NfdGroupChat(
         val mentionQuery = if (mentionAt >= 0) input.substring(mentionAt + 1) else ""
         val showMentions = mentionAt >= 0 && mentionQuery.none { it == ' ' || it == '\n' }
         if (showMentions) {
-            val memberLabels = remember(group.memberIds, accounts, messages) {
-                val fromAccounts = accounts.filter { it.id in group.memberIds }.map { it.label }
-                val fromMessages = messages.map { it.senderLabel }
-                    .filter { it != "system" && it != "Kamu" }
-                    .distinct()
-                (fromAccounts + fromMessages.filter { it !in fromAccounts }).distinct()
-            }
             val mentionOptions = listOf("all") + memberLabels.filter {
                 mentionQuery.isBlank() || it.contains(mentionQuery, ignoreCase = true)
             }
@@ -1087,12 +1320,79 @@ fun NfdGroupChat(
                 }
             }
         }
+        // v0.1.8: lampiran yang sudah dipilih (tombol "+") — chip
+        // nama file + ✕ untuk batalkan, di atas composer.
+        if (pendingAttachments.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                pendingAttachments.forEach { att ->
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .then(
+                                if (hazeState != null) Modifier.hazeChild(state = hazeState) {
+                                    blurRadius = lab.blurDp.dp
+                                    backgroundColor = p.glassSoft
+                                    noiseFactor = 0f
+                                } else Modifier.background(p.glassSoft, RoundedCornerShape(999.dp))
+                            )
+                            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = att.name,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp, color = p.ink, maxLines = 1,
+                            modifier = Modifier.widthIn(max = 140.dp),
+                        )
+                        Text(
+                            text = "✕",
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp, color = p.inkSoft,
+                            modifier = Modifier.clickable { onRemoveAttachment(att) }.padding(2.dp),
+                        )
+                    }
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            // v0.1.8: tombol "+" di kiri composer — ketuk untuk menu
+            // lampiran (Kamera, Foto, Video, Audio, File, Polling).
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .then(
+                        if (hazeState != null) Modifier.hazeChild(state = hazeState) {
+                            blurRadius = lab.blurDp.dp
+                            backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
+                            noiseFactor = 0f
+                        } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
+                    )
+                    .border(1.dp, p.edge, CircleShape)
+                    .clickable { attachMenuOpen = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "Lampiran",
+                    tint = p.gold,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             NfdField(
                 value = input,
                 onValueChange = { input = it },
@@ -1100,7 +1400,7 @@ fun NfdGroupChat(
                 modifier = Modifier.weight(1f),
             )
             NfdButton(text = "Kirim", solid = true, onClick = {
-                if (input.isBlank()) return@NfdButton
+                if (input.isBlank() && pendingAttachments.isEmpty()) return@NfdButton
                 onSend(input, replyTarget)
                 input = ""
                 replyTarget = null
@@ -1166,10 +1466,14 @@ fun NfdGroupChat(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                TeamStore.sendMarker(context, TeamStore.pinMessage(
+                                // v0.1.8: pin Bos JUGA terkirim ke anggota
+                                // lain — marker dirutekan MainActivity ke
+                                // Bridge + realtime (mode SKY), bukan cuma
+                                // Bridge seperti sebelumnya.
+                                onSendMarkerText(TeamStore.pinMessage(
                                     context, group.id, group.name, msg.id, msg.senderLabel,
                                     BridgeQuote.displayText(msg.text)))
-                                TeamStore.sendMarker(context,
+                                onSendMarkerText(
                                     "📌 Pesan dipin oleh Bos: ${msg.senderLabel}: ${BridgeQuote.displayText(msg.text).take(200)}")
                                 pinTick++
                                 Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
@@ -1208,6 +1512,131 @@ fun NfdGroupChat(
                     ) {
                         NfdButton(text = "Tutup", onClick = { msgMenu = null })
                     }
+                    }
+                }
+            }
+        }
+        // v0.1.8: MENU LAMPIRAN (tombol "+" di composer) — overlay
+        // INLINE kaca kecil di atas composer: Kamera, Foto, Video,
+        // Audio, File, Polling. Ketuk di luar = tutup.
+        if (attachMenuOpen) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(onClick = { attachMenuOpen = false }),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                GlassCard(
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier
+                        .fillMaxWidth(0.82f)
+                        .padding(bottom = 96.dp)
+                        .clickable(enabled = true, onClick = {}),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text("Lampiran", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = p.ink)
+                        listOf(
+                            Triple("Kamera", Icons.Rounded.PhotoCamera, GroupAttachAction.CAMERA),
+                            Triple("Foto", Icons.Rounded.Image, GroupAttachAction.PHOTO),
+                            Triple("Video", Icons.Rounded.Videocam, GroupAttachAction.VIDEO),
+                            Triple("Audio", Icons.Rounded.Audiotrack, GroupAttachAction.AUDIO),
+                            Triple("File", Icons.Rounded.AttachFile, GroupAttachAction.FILE),
+                            Triple("Polling", Icons.Rounded.Poll, GroupAttachAction.POLL),
+                        ).forEach { (label, icon, action) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        attachMenuOpen = false
+                                        if (action == GroupAttachAction.POLL) {
+                                            pollQuestion = ""
+                                            pollOptions.clear()
+                                            pollOptions.add("")
+                                            pollOptions.add("")
+                                            pollDialogOpen = true
+                                        } else {
+                                            onAttachAction(action)
+                                        }
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(imageVector = icon, contentDescription = null, tint = p.gold, modifier = Modifier.size(20.dp))
+                                Text(label, fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // v0.1.8: DIALOG BUAT POLLING — pertanyaan + 2..5 pilihan,
+        // "Buat polling" menyimpan ke TeamStore dan mengirim marker
+        // ke anggota lain (Bridge + realtime mode SKY).
+        if (pollDialogOpen) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(onClick = { pollDialogOpen = false }),
+                contentAlignment = Alignment.Center,
+            ) {
+                GlassCard(
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier
+                        .fillMaxWidth(0.88f)
+                        .clickable(enabled = true, onClick = {}),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Buat polling", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = p.ink)
+                        NfdField(
+                            value = pollQuestion,
+                            onValueChange = { pollQuestion = it },
+                            placeholder = "Pertanyaan polling…",
+                        )
+                        pollOptions.forEachIndexed { idx, opt ->
+                            NfdField(
+                                value = opt,
+                                onValueChange = { pollOptions[idx] = it },
+                                placeholder = "Pilihan ${idx + 1}",
+                            )
+                        }
+                        if (pollOptions.size < 5) {
+                            Text(
+                                text = "+ Tambah pilihan",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp, color = p.gold,
+                                modifier = Modifier.clickable { pollOptions.add("") }.padding(vertical = 4.dp),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            NfdButton(text = "Batal", onClick = { pollDialogOpen = false })
+                            Spacer(modifier = Modifier.width(8.dp))
+                            NfdButton(text = "Buat polling", solid = true, onClick = {
+                                val opts = pollOptions.map { it.trim() }.filter { it.isNotBlank() }
+                                if (pollQuestion.isBlank() || opts.size < 2) {
+                                    Toast.makeText(context, "Isi pertanyaan + minimal 2 pilihan.", Toast.LENGTH_SHORT).show()
+                                    return@NfdButton
+                                }
+                                onCreatePoll(pollQuestion.trim(), opts)
+                                pollQuestion = ""
+                                pollOptions.clear()
+                                pollOptions.add("")
+                                pollOptions.add("")
+                                pollDialogOpen = false
+                                pinTick++
+                            })
+                        }
                     }
                 }
             }
