@@ -848,6 +848,11 @@ class MainActivity : ComponentActivity() {
         // Window translusen: latar window transparan supaya wallpaper HP
         // tembus samar di balik background Salt + scrim (Compose).
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        // v0.1.4: blur wallpaper di belakang jendela (API 31+) —
+        // background NFD jadi blur dari wallpaper, tanpa glow warna.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.attributes = window.attributes.apply { blurBehindRadius = 80 }
+        }
         if (isHome) {
             // v1.9.81: bar sistem transparan + edge-to-edge — background
             // (canvas + motif) mengalir sampai tepi layar, jadi bar atas/

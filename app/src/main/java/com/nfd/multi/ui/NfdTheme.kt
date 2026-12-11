@@ -1,6 +1,5 @@
 package com.nfd.multi.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -180,7 +179,7 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 data class GlassLab(
     val blurDp: Float = 25f, // 0..40 — besar blur kaca + artwork (Salt: 25)
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
-    val glowAlpha: Float = 0.75f, // 0..1 — intensitas glow artwork
+    val glowAlpha: Float = 0.75f, // 0..1 — intensitas lapis blur latar netral (dulu glow artwork; v0.1.4 glow warna dibuang)
     val scrimAlpha: Float = 0.42f, // 0.30..0.85 — ketebalan scrim gelap
     /** Tema Warna Dinamis ala Salt: aksen ngikut warna sistem
      *  (Material You, Android 12+). Default menyala di 12+, mati
@@ -276,10 +275,12 @@ fun NfdTheme(content: @Composable () -> Unit) {
         // skema dinamis sistem, persis warna yang Bos bilang benar.
         // Perubahan v0.1.3 (primary skema terang tone 40) dibatalkan:
         // itu yang bikin aksen jadi lavender. Pink-guard v0.1.3
-        // TETAP: bila aksen dinamis jatuh di keluarga merah/merah
-        // muda, fallback ke emas tema Kaca Elegan — tidak ada pink.
-        val accent = if (isPinkish(dyn.primary)) basePalette.gold else dyn.primary
-        val accentInk = if (isPinkish(dyn.primary)) basePalette.btnInk else dyn.onPrimary
+        // TETAP, tapi fallback-nya BUKAN emas/kuning lagi (itu yang
+        // bikin v0.1.3 malah kuning): bila aksen dinamis jatuh ke
+        // pink, fallback ke UNGU DINAMIS v0.1.2 (purpleFallback) —
+        // tidak ada kuning/emas di mana pun.
+        val accent = if (isPinkish(dyn.primary)) purpleFallback(dyn.primary) else dyn.primary
+        val accentInk = dyn.onPrimary
         basePalette.copy(
             btn = accent,
             btnInk = accentInk,
@@ -343,58 +344,30 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(40_000, easing = LinearEasing)),
         label = "salt3",
     )
-    // Artwork berganti tiap 24 detik + crossfade 500ms (teknik Salt
-    // saat album berganti): palet A/B saling bertukar dominasi warna.
-    var artB by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(24_000)
-            artB = !artB
-        }
-    }
-    // Perbaikan v0.1.1: alpha lapis lama 0.25 x glowAlpha 0.5, dikali
-    // alpha warna 0.24-0.30, lalu ketutup scrim 0.62 — efektif ~1%,
-    // makanya background kelihatan hitam polos di video Bos. Sekarang
-    // lapis 0.85 x glowAlpha (default 0.75) + warna artwork terang
-    // (emas hangat tema Kaca Elegan) + scrim 0.42: cahaya berputar
-    // benar-benar terlihat, teks tetap terbaca (kaca 0.72).
+    // v0.1.4: GLOW WARNA DIBUANG TOTAL, diganti BLUR saja (perintah
+    // Bos — background v0.1.3 jadi coklat kekuningan karena glow
+    // emas). Tidak ada lagi gradien warna/glow di background: 3
+    // lapis Salt kini bentuk blur NETRAL (putih/abu-abu samar, tanpa
+    // hue) yang berputar pelan + blur kuat, di atas wallpaper
+    // (jendela translusen + blurBehindRadius di MainActivity) —
+    // gelap + blur, tanpa kuning/pelangi/pink/lavender. Kartu kaca
+    // tetap di atas background blur ini. Slider "Blur latar" di Lab
+    // Kaca mengatur intensitas lapis blur ini (field glowAlpha
+    // dipakai ulang, format prefs tidak berubah).
     val layerAlpha = 0.85f * lab.glowAlpha
-    val l1a by animateColorAsState(if (artB) p.glow2 else p.glow1, tween(500), label = "art1a")
-    val l1b by animateColorAsState(if (artB) p.glow1 else p.glow3, tween(500), label = "art1b")
-    val l2a by animateColorAsState(if (artB) p.glow4 else p.glow2, tween(500), label = "art2a")
-    val l2b by animateColorAsState(if (artB) p.glow3 else p.glow4, tween(500), label = "art2b")
-    val l3a by animateColorAsState(if (artB) p.glow1 else p.glow3, tween(500), label = "art3a")
-    val l3b by animateColorAsState(if (artB) p.glow2 else p.glow1, tween(500), label = "art3b")
-    // Saturasi 2,5x (teknik Salt) diterapkan ke warna cahaya di
-    // SaltLayer — graphicsLayer Compose tidak punya colorFilter.
+    // Warna lapis Salt NETRAL (tanpa hue): putih/abu-abu samar.
+    val neutralA = Color.White.copy(alpha = 0.15f)
+    val neutralB = Color(0xFF9AA0A8).copy(alpha = 0.12f)
     Box(modifier = modifier.fillMaxSize()) {
-        // Lapis artwork Salt (di atas wallpaper, di bawah scrim).
+        // Lapis blur netral (di atas wallpaper, di bawah scrim).
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .blur(lab.blurDp.dp),
         ) {
-            // Artwork dasar (ala cover album Salt yang di-blur kuat):
-            // gradien diagonal HANYA emas/sage hangat tema Kaca Elegan
-            // (p.glow1-4 — tidak pernah ikut warna dinamis, bukan
-            // pelangi, bukan pink). Di balik kartu kaca ada cahaya
-            // warna lembut di seluruh latar — bukan hitam polos.
-            // 3 lapis Salt berputar di atasnya.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(p.glow1, p.glow2, p.glow3, p.glow4)
-                                .map { it.saturated().copy(alpha = 0.55f) },
-                            start = Offset.Zero,
-                            end = Offset.Infinite,
-                        ),
-                    ),
-            )
-            SaltLayer(angle = angle1, colors = listOf(l1a, l1b), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = layerAlpha)
-            SaltLayer(angle = angle2, colors = listOf(l2a, l2b), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = layerAlpha)
-            SaltLayer(angle = angle3, colors = listOf(l3a, l3b), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = layerAlpha)
+            SaltLayer(angle = angle1, colors = listOf(neutralA, neutralB), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = layerAlpha)
+            SaltLayer(angle = angle2, colors = listOf(neutralB, neutralA), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = layerAlpha)
+            SaltLayer(angle = angle3, colors = listOf(neutralA, neutralB), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = layerAlpha)
         }
         // Scrim tebal — keterbacaan nomor satu.
         Box(
@@ -459,6 +432,19 @@ private fun isPinkish(color: Color): Boolean {
     val hue = hsv[0]
     val sat = hsv[1]
     return (hue >= 330f || hue <= 15f) && sat > 0.35f
+}
+
+/**
+ * v0.1.4: fallback UNGU DINAMIS (bukan emas/kuning): bila aksen
+ * dinamis jatuh ke pink, putar hue-nya ke ungu (270°) dengan
+ * saturasi/value yang sama — tetap "ungu dinamis v0.1.2", tidak
+ * ada kuning/emas di mana pun.
+ */
+private fun purpleFallback(color: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    hsv[0] = 270f
+    return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
 /**

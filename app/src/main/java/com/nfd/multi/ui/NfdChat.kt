@@ -1394,7 +1394,7 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     onChange = { GlassLabState.update(context, lab.copy(glassAlpha = it)) },
                 )
                 GlassLabSlider(
-                    label = "Intensitas glow",
+                    label = "Blur latar",
                     valueText = "${(lab.glowAlpha * 100).toInt()}%",
                     value = lab.glowAlpha,
                     range = 0f..1f,
