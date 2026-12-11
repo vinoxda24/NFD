@@ -409,15 +409,27 @@ private fun Dock(
                 // v0.1.1: tiap tab weight(1f) — ukuran pil SERAGAM dan
                 // tidak meluber (dulu SpaceEvenly tanpa batas, label
                 // "Aktivitas" bisa kepotong di HP sempit).
+                // v0.1.4: pil latar tab aktif DIKECILIN + DIPRESISIKAN
+                // (perintah Bos): latar aksen tidak lagi selebar slot
+                // tab, tapi pas mengelilingi ikon+label dengan padding
+                // ketat. Latar menempel di kolom DALAM yang wrap
+                // content; kolom LUAR tetap weight(1f) + clickable
+                // supaya area ketuk tetap selebar slot. Warna aksen
+                // tetap seperti v0.1.2, hanya ukurannya yang presisi.
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(999.dp))
-                        .then(if (on) Modifier.background(p.btn) else Modifier)
                         .clickable { onTabSelected(tab) }
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                        .padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .then(if (on) Modifier.background(p.btn) else Modifier)
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = tab.icon,
@@ -466,6 +478,7 @@ private fun Dock(
                         },
                         maxLines = 1, softWrap = false,
                     )
+                    }
                 }
             }
         }
