@@ -173,7 +173,7 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
 /** Lab Kaca (seperti Velix): pengaturan efek kaca + background. */
 data class GlassLab(
-    val blurDp: Float = 20f, // 0..40 — besar blur kaca + artwork
+    val blurDp: Float = 25f, // 0..40 — besar blur kaca + artwork (Salt: 25)
     val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
     val glowAlpha: Float = 0.75f, // 0..1 — intensitas glow artwork
     val scrimAlpha: Float = 0.42f, // 0.30..0.85 — ketebalan scrim gelap
@@ -341,6 +341,22 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .blur(lab.blurDp.dp),
         ) {
+            // Artwork dasar (ala cover album Salt yang di-blur kuat):
+            // gradien diagonal emas/sage/rose tema Kaca Elegan, jadi
+            // di balik kartu kaca ada cahaya warna lembut di seluruh
+            // latar — bukan hitam polos. 3 lapis Salt berputar di atasnya.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(p.gold2, p.sage, p.rose, p.gold)
+                                .map { it.saturated().copy(alpha = 0.55f) },
+                            start = Offset.Zero,
+                            end = Offset.Infinite,
+                        ),
+                    ),
+            )
             SaltLayer(angle = angle1, colors = listOf(l1a, l1b), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = layerAlpha)
             SaltLayer(angle = angle2, colors = listOf(l2a, l2b), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = layerAlpha)
             SaltLayer(angle = angle3, colors = listOf(l3a, l3b), centerX = 0.55f, centerY = 1.08f, radiusFrac = 0.65f, alpha = layerAlpha)
