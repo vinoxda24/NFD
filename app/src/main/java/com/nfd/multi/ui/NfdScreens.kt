@@ -3,6 +3,7 @@ package com.nfd.multi.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -331,6 +333,71 @@ private fun TopBar(
                         contentDescription = "Lab Kaca",
                         tint = p.gold,
                         modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ======================================================================
+// DOCK KACA BAWAH (file desain: .dock) — 5 tab, aktif = pil emas.
+// ======================================================================
+
+@Composable
+private fun Dock(
+    selectedTab: NfdTab,
+    onTabSelected: (NfdTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = NfdColors
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (hazeState != null) {
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .hazeChild(state = hazeState) {
+                                blurRadius = lab.blurDp.dp
+                                backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
+                                noiseFactor = 0f
+                            }
+                    } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), RoundedCornerShape(999.dp))
+                )
+                .border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NfdTab.entries.forEach { tab ->
+                val on = tab == selectedTab
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .then(if (on) Modifier.background(p.btn) else Modifier)
+                        .clickable { onTabSelected(tab) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = tab.label,
+                        tint = if (on) p.btnInk else p.inkSoft,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = tab.label,
+                        fontFamily = Jost, fontSize = 11.sp,
+                        color = if (on) p.btnInk else p.inkSoft,
                     )
                 }
             }

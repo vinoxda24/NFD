@@ -30,10 +30,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -309,14 +308,14 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(40_000, easing = LinearEasing)),
         label = "salt3",
     )
-    val saturation = remember { ColorMatrix().apply { setToSaturation(2.5f) } }
+    // Saturasi 2,5x (teknik Salt) diterapkan ke warna cahaya di
+    // SaltLayer — graphicsLayer Compose tidak punya colorFilter.
     Box(modifier = modifier.fillMaxSize()) {
         // Lapis artwork Salt (di atas wallpaper, di bawah scrim).
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .blur(lab.blurDp.dp)
-                .graphicsLayer { colorFilter = ColorFilter.colorMatrix(saturation) },
+                .blur(lab.blurDp.dp),
         ) {
             SaltLayer(angle = angle1, colors = listOf(p.glow1, p.glow3), centerX = 0.88f, centerY = -0.06f, radiusFrac = 0.85f, alpha = 0.25f * lab.glowAlpha)
             SaltLayer(angle = angle2, colors = listOf(p.glow2, p.glow4), centerX = -0.10f, centerY = 0.22f, radiusFrac = 0.75f, alpha = 0.25f * lab.glowAlpha)
@@ -355,7 +354,7 @@ private fun SaltLayer(
         val h = size.height
         drawCircle(
             brush = Brush.radialGradient(
-                colors = colors + Color.Transparent,
+                colors = colors.map { it.saturated() } + Color.Transparent,
                 center = Offset(w * centerX, h * centerY),
                 radius = w * radiusFrac,
             ),
@@ -363,6 +362,14 @@ private fun SaltLayer(
             radius = w * radiusFrac,
         )
     }
+}
+
+/** Saturasi warna 2,5x (teknik Salt Player) via HSV. */
+private fun Color.saturated(factor: Float = 2.5f): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(toArgb(), hsv)
+    hsv[1] = (hsv[1] * factor).coerceIn(0f, 1f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
 /**
