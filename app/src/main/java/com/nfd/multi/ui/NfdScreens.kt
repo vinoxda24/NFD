@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -243,17 +241,10 @@ fun NfdHome(
             }
         }
         // Dock kaca bawah (file: .dock) — melayang di atas konten.
-        // v0.1.1: tiap tab membawa jumlah (Agen/Akun/Grup) seperti
-        // pil tab Muse Multi; angka = isi halaman itu (grup privat
-        // tidak dihitung di tab Grup, sama seperti daftar GrupPage).
+        // v0.1.3: lencana angka tab DIBUANG (perintah Bos).
         Dock(
             selectedTab = selectedTab,
             onTabSelected = onTabSelected,
-            tabCounts = mapOf(
-                NfdTab.AGEN to agents.size,
-                NfdTab.AKUN to accounts.size,
-                NfdTab.GRUP to groups.count { it.privateAccountId == null },
-            ),
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         if (showGlassLab) {
@@ -364,7 +355,6 @@ private fun Dock(
     selectedTab: NfdTab,
     onTabSelected: (NfdTab) -> Unit,
     modifier: Modifier = Modifier,
-    tabCounts: Map<NfdTab, Int> = emptyMap(),
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -426,28 +416,8 @@ private fun Dock(
                             },
                             modifier = Modifier.size(18.dp),
                         )
-                        // Lencana jumlah ala pil tab Muse Multi.
-                        val count = tabCounts[tab]
-                        if (count != null) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 9.dp, y = (-5).dp)
-                                    .sizeIn(minWidth = 14.dp, minHeight = 14.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(if (on) p.btnInk else p.gold2)
-                                    .padding(horizontal = 4.dp, vertical = 1.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = if (count > 99) "99+" else "$count",
-                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp,
-                                    color = if (on) p.btn else p.btnInk,
-                                    maxLines = 1, softWrap = false,
-                                )
-                            }
-                        }
+                        // v0.1.3: lencana angka di tab dock DIBUANG
+                        // (perintah Bos) — tidak ada lagi badge angka.
                     }
                     Text(
                         text = tab.label,
