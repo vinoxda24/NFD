@@ -110,7 +110,6 @@ fun ObrolanPage(
     ) {
         SectionHead(
             title = { SerifTitle("Obrolan ", "agen") },
-            subtitle = "Pilih agen, sebut dengan @, atau mulai diskusi antar agen soal topikmu.",
         )
         GlassCard(shape = RoundedCornerShape(26.dp)) {
             Column {

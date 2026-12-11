@@ -839,7 +839,6 @@ private fun AkunPage(
     ) {
         SectionHead(
             title = { SerifTitle("${accounts.size} ", "akun") },
-            subtitle = "Kuota Weekly & Additional per akun, disinkron dari sesi masing-masing.",
         )
         // Toolbar (file: .toolbar).
         GlassCard(shape = RoundedCornerShape(26.dp)) {
@@ -1106,7 +1105,6 @@ private fun GrupPage(
     ) {
         SectionHead(
             title = { SerifTitle("Grup & ", "broadcast") },
-            subtitle = "Satu pesan ke semua akun, atau biarkan agen saling bertanya dalam Mode Tanya Jawab.",
         )
         Row {
             NfdButton(text = "+ Buat grup", onClick = { showCreate = true })
