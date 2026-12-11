@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -149,6 +150,9 @@ fun NfdField(
     placeholder: String,
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
+    /** v0.1.8: ikon di depan teks (misal kaca pembesar di kolom
+     *  pencarian ala video M-muse Velix). Null = tanpa ikon. */
+    leadingIcon: ImageVector? = null,
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -178,13 +182,26 @@ fun NfdField(
             ),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft,
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (leadingIcon != null) {
+                        Icon(
+                            imageVector = leadingIcon,
+                            contentDescription = null,
+                            tint = p.inkSoft,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft,
+                            )
+                        }
+                        inner()
+                    }
                 }
-                inner()
             },
         )
     }
@@ -470,13 +487,27 @@ fun findQuotedMessageId(
     quoted: String?,
 ): String? {
     if (label.isNullOrBlank() || quoted.isNullOrBlank()) return null
-    val q = quoted.trim()
+    // v0.1.8: normalisasi spasi di KEDUA sisi — BridgeQuote.encode
+    // memotong kutipan jadi 200 karakter DAN merapatkan spasi/baris
+    // baru jadi satu spasi, sementara teks asli masih punya baris
+    // baru. Tanpa normalisasi, kutipan pesan multi-baris (yang
+    // paling sering) tidak pernah cocok -> klik kutipan diam saja.
+    fun norm(s: String) = s.replace(Regex("\\s+"), " ").trim()
+    val q = norm(quoted)
+    // 1) label + teks cocok (paling baru dulu).
     for (i in messages.indices.reversed()) {
         val m = messages[i]
         if (!m.senderLabel.equals(label, ignoreCase = true)) continue
-        val clean = com.nfd.multi.BridgeQuote.displayText(m.text)
+        val clean = norm(com.nfd.multi.BridgeQuote.displayText(m.text))
         if (clean == q) return m.id
         if (q.length >= 8 && (clean.startsWith(q) || q.startsWith(clean))) return m.id
+    }
+    // 2) Fallback: teks saja (label bisa beda sebutan antar akun,
+    // misal "Kamu" vs "Bos" vs nama akun) — teks kutipan cukup unik.
+    for (i in messages.indices.reversed()) {
+        val clean = norm(com.nfd.multi.BridgeQuote.displayText(messages[i].text))
+        if (clean == q) return messages[i].id
+        if (q.length >= 8 && (clean.startsWith(q) || q.startsWith(clean))) return messages[i].id
     }
     return null
 }

@@ -198,6 +198,7 @@ fun NfdHome(
                             value = homeQuery,
                             onValueChange = { homeQuery = it },
                             placeholder = "Cari…",
+                            leadingIcon = Icons.Rounded.Search,
                             modifier = Modifier.weight(1f),
                         )
                         TopBarIconButton(

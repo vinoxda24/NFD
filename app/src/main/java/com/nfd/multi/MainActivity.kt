@@ -1206,8 +1206,14 @@ class MainActivity : ComponentActivity() {
         pendingGroupAttachments = emptyList()
         // v1.9.173: ruang pribadi anggota Bridge (tanpa akun lokal) —
         // balasan Bos dikirim lewat Bridge dengan marker pribadi.
+        // v0.1.8: kutipan (Balas) JANGAN dibuang di jalur ini — dulu
+        // encode dikirim tanpa replyTo, jadi balasan ke pesan anggota
+        // di ruang pribadi kehilangan kutipannya.
         if (group.privateAccountId?.startsWith("bridge:") == true) {
-            sendBridgeMessage(group, PrivateBridge.encode(group.name, clean), attachments)
+            val privateText = replyTo?.let {
+                BridgeQuote.encode(it.senderLabel, BridgeQuote.displayText(it.text), clean)
+            } ?: clean
+            sendBridgeMessage(group, PrivateBridge.encode(group.name, privateText), attachments)
             return
         }
         if (group.transportMode == "bridge") {
