@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solid Stack dark base (#0E1821) — new logo carries its own yellow dot -->
+<!-- Latar ikon NFD: gelap Kaca Elegan (#1B1723), huruf N emas di foreground -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#0E1821" />
+    <solid android:color="#1B1723" />
 </shape>

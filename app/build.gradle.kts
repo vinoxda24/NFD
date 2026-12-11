@@ -14,15 +14,15 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.multimuse.ai"
+    namespace = "com.nfd.multi"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.multimuse.ai"
+        applicationId = "com.nfd.multi"
         minSdk = 26
         targetSdk = 34
-        versionCode = 246
-        versionName = "1.9.207"
+        versionCode = 1
+        versionName = "0.1.0"
     }
 
     signingConfigs {
@@ -59,25 +59,13 @@ android {
         jvmTarget = "17"
     }
 
-    // v1.9.155: flavor Pandora (@Paduka: "Package dengan nama
-    // Pandora") — app terpisah com.pandora.multi, bisa install
-    // berdampingan; flavor muse tetap com.multimuse.ai.
+    // NFD v0.1.0: satu flavor saja — app "NFD" com.nfd.multi.
     flavorDimensions += "app"
     productFlavors {
-        create("muse") {
+        create("nfd") {
             dimension = "app"
-            applicationId = "com.multimuse.ai"
-            resValue("string", "app_name", "Muse Multi")
-        }
-        create("mus") {
-            dimension = "app"
-            applicationId = "com.mus.multi"
-            resValue("string", "app_name", "M US")
-        }
-        create("pandora") {
-            dimension = "app"
-            applicationId = "com.pandora.multi"
-            resValue("string", "app_name", "Pandora")
+            applicationId = "com.nfd.multi"
+            resValue("string", "app_name", "NFD")
         }
     }
 
@@ -100,4 +88,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    // NFD v0.1.0: backdrop blur kaca (Haze) untuk kartu kaca + dock.
+    implementation("dev.chrisbanes.haze:haze:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-glass:2.2.0")
 }

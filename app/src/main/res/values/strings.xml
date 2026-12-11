@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- app_name dari resValue tiap flavor (muse/pandora) -->
+    <string name="app_name">NFD</string>
 </resources>

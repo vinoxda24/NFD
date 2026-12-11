@@ -1,5 +1,5 @@
-# ProGuard / R8 rules for Muse Multi
--keep class com.multimuse.ai.** { *; }
+# ProGuard / R8 rules for NFD
+-keep class com.nfd.multi.** { *; }
 
 # Keep AndroidX WebKit multi-profile interfaces & boundary classes
 -keep class androidx.webkit.** { *; }

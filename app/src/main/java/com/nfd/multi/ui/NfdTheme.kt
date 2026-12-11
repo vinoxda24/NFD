@@ -1,0 +1,314 @@
+package com.nfd.multi.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.nfd.multi.R
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.hazeGlass
+
+// ======================================================================
+// TEMA — Kaca Elegan (file desain Baru 6).
+// Satu tema aktif di v0.1.0 (tanpa pemilih tema). Struktur dibuat siap
+// tambah tema: tema baru tinggal ditambah sebagai entri NfdTheme di
+// NfdThemes.all — layar TIDAK boleh hard-code warna di luar palet ini.
+// ======================================================================
+
+/** Semua token warna satu varian tema. Nilai persis dari file Baru 6. */
+data class NfdPalette(
+    val ink: Color,
+    val inkSoft: Color,
+    val glass: Color,
+    val glassStrong: Color,
+    val glassSoft: Color,
+    val edge: Color,
+    val edgeSoft: Color,
+    val shadow: Color,
+    val gold: Color,
+    val gold2: Color,
+    val sage: Color,
+    val rose: Color,
+    val field: Color,
+    val track: Color,
+    val btn: Color,
+    val btnInk: Color,
+    val bubbleMe: Color,
+    val bubbleThem: Color,
+    val ok: Color,
+    val warn: Color,
+    val bad: Color,
+    // Latar: gradasi linear + 4 cahaya radial (posisi = file desain).
+    val bgStart: Color,
+    val bgMid: Color,
+    val bgEnd: Color,
+    val glow1: Color,
+    val glow2: Color,
+    val glow3: Color,
+    val glow4: Color,
+)
+
+/** Satu tema = varian terang + gelap (mengikuti sistem). */
+data class NfdTheme(
+    val id: String,
+    val label: String,
+    val light: NfdPalette,
+    val dark: NfdPalette,
+)
+
+object NfdThemes {
+    val kacaElegan = NfdTheme(
+        id = "kaca-elegan",
+        label = "Kaca Elegan",
+        light = NfdPalette(
+            ink = Color(0xFF2C2620),
+            inkSoft = Color(0xFF6F6455),
+            glass = Color(0xFFFFFFFF).copy(alpha = 0.52f),
+            glassStrong = Color(0xFFFFFFFF).copy(alpha = 0.68f),
+            glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.34f),
+            edge = Color(0xFFFFFFFF).copy(alpha = 0.65f),
+            edgeSoft = Color(0xFF3C301E).copy(alpha = 0.10f),
+            shadow = Color(0xFF543E20).copy(alpha = 0.16f),
+            gold = Color(0xFFA87C2A),
+            gold2 = Color(0xFFD3A94F),
+            sage = Color(0xFF5D7D5A),
+            rose = Color(0xFFB4563F),
+            field = Color(0xFFFFFFFF).copy(alpha = 0.55f),
+            track = Color(0xFF2C2620).copy(alpha = 0.10f),
+            btn = Color(0xFF2C2620),
+            btnInk = Color(0xFFF6EFE3),
+            bubbleMe = Color(0xFFA87C2A).copy(alpha = 0.16f),
+            bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.62f),
+            ok = Color(0xFF4C7A45),
+            warn = Color(0xFFA86A12),
+            bad = Color(0xFFB03A2E),
+            bgStart = Color(0xFFF6F1E7),
+            bgMid = Color(0xFFEFE7DA),
+            bgEnd = Color(0xFFE9DFD2),
+            glow1 = Color(0xFFF6C9B8).copy(alpha = 0.55f),
+            glow2 = Color(0xFFBCD8C0).copy(alpha = 0.50f),
+            glow3 = Color(0xFFEED9A4).copy(alpha = 0.45f),
+            glow4 = Color(0xFFD5C8EC).copy(alpha = 0.40f),
+        ),
+        dark = NfdPalette(
+            ink = Color(0xFFF0E9DC),
+            inkSoft = Color(0xFFB3A893),
+            glass = Color(0xFF1E1A28).copy(alpha = 0.52f),
+            glassStrong = Color(0xFF262134).copy(alpha = 0.66f),
+            glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.06f),
+            edge = Color(0xFFFFFFFF).copy(alpha = 0.16f),
+            edgeSoft = Color(0xFFFFFFFF).copy(alpha = 0.10f),
+            shadow = Color(0xFF000000).copy(alpha = 0.45f),
+            gold = Color(0xFFD9B36A),
+            gold2 = Color(0xFFECD096),
+            sage = Color(0xFF9DC08F),
+            rose = Color(0xFFE08A72),
+            field = Color(0xFFFFFFFF).copy(alpha = 0.07f),
+            track = Color(0xFFFFFFFF).copy(alpha = 0.12f),
+            btn = Color(0xFFECD096),
+            btnInk = Color(0xFF241D10),
+            bubbleMe = Color(0xFFD9B36A).copy(alpha = 0.16f),
+            bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.08f),
+            ok = Color(0xFF9DC08F),
+            warn = Color(0xFFE3B566),
+            bad = Color(0xFFEF9A8F),
+            bgStart = Color(0xFF1B1723),
+            bgMid = Color(0xFF16131D),
+            bgEnd = Color(0xFF100E16),
+            glow1 = Color(0xFF7A4254).copy(alpha = 0.42f),
+            glow2 = Color(0xFF274B4A).copy(alpha = 0.45f),
+            glow3 = Color(0xFF6E5426).copy(alpha = 0.36f),
+            glow4 = Color(0xFF46386E).copy(alpha = 0.38f),
+        ),
+    )
+
+    /** Daftar semua tema. Tema baru ditambah di sini saja. */
+    val all: List<NfdTheme> = listOf(kacaElegan)
+
+    /** Tema aktif v0.1.0: hanya Kaca Elegan. */
+    val current: NfdTheme get() = kacaElegan
+}
+
+val LocalNfdPalette = compositionLocalOf<NfdPalette> { NfdThemes.kacaElegan.light }
+val LocalHazeState = compositionLocalOf<HazeState?> { null }
+
+/** Palet aktif di titik ini. */
+val NfdColors: NfdPalette
+    @Composable get() = LocalNfdPalette.current
+
+// ---- Tipografi (file desain: Playfair Display serif + Jost + DM Mono) ----
+val Playfair = FontFamily(
+    Font(R.font.playfair_display_medium, FontWeight.Medium),
+    Font(R.font.playfair_display_medium_italic, FontWeight.Medium, FontStyle.Italic),
+    Font(R.font.playfair_display_semibold, FontWeight.SemiBold),
+    Font(R.font.playfair_display_semibold_italic, FontWeight.SemiBold, FontStyle.Italic),
+    Font(R.font.playfair_display_bold, FontWeight.Bold),
+)
+val Jost = FontFamily(
+    Font(R.font.jost_regular, FontWeight.Normal),
+    Font(R.font.jost_medium, FontWeight.Medium),
+    Font(R.font.jost_semibold, FontWeight.SemiBold),
+)
+val DmMono = FontFamily(
+    Font(R.font.dm_mono_regular, FontWeight.Normal),
+    Font(R.font.dm_mono_medium, FontWeight.Medium),
+)
+
+/** Pembungkus tema aplikasi: palet (terang/gelap ikut sistem) + Haze. */
+@Composable
+fun NfdTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val palette = if (dark) NfdThemes.current.dark else NfdThemes.current.light
+    val hazeState = rememberHazeState()
+    val scheme = if (dark) {
+        darkColorScheme(
+            primary = palette.gold2, onPrimary = palette.btnInk,
+            background = palette.bgEnd, surface = palette.glassStrong,
+            onBackground = palette.ink, onSurface = palette.ink,
+        )
+    } else {
+        lightColorScheme(
+            primary = palette.gold, onPrimary = palette.btnInk,
+            background = palette.bgEnd, surface = palette.glassStrong,
+            onBackground = palette.ink, onSurface = palette.ink,
+        )
+    }
+    CompositionLocalProvider(
+        LocalNfdPalette provides palette,
+        LocalHazeState provides hazeState,
+    ) {
+        MaterialTheme(colorScheme = scheme) { content() }
+    }
+}
+
+/**
+ * Latar gradasi + cahaya radial persis file desain (linear 158deg +
+ * 4 radial). Juga sumber Haze: semua yang digambar di sini ikut
+ * ter-blur di balik kartu kaca.
+ */
+@Composable
+fun NfdBackground(modifier: Modifier = Modifier) {
+    val p = NfdColors
+    val hazeState = LocalHazeState.current
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .then(if (hazeState != null) Modifier.hazeSource(hazeState) else Modifier)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            // Gradasi linear 158deg: dari kanan-atas ke kiri-bawah.
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(p.bgStart, p.bgMid, p.bgEnd),
+                    start = Offset(w * 0.85f, 0f),
+                    end = Offset(w * 0.15f, h),
+                ),
+                size = size,
+            )
+            // 4 cahaya radial (posisi = file desain).
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(p.glow1, Color.Transparent),
+                    center = Offset(w * 0.88f, -h * 0.06f),
+                    radius = w * 0.85f,
+                ),
+                center = Offset(w * 0.88f, -h * 0.06f),
+                radius = w * 0.85f,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(p.glow2, Color.Transparent),
+                    center = Offset(-w * 0.10f, h * 0.22f),
+                    radius = w * 0.75f,
+                ),
+                center = Offset(-w * 0.10f, h * 0.22f),
+                radius = w * 0.75f,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(p.glow3, Color.Transparent),
+                    center = Offset(w * 0.55f, h * 1.08f),
+                    radius = w * 0.65f,
+                ),
+                center = Offset(w * 0.55f, h * 1.08f),
+                radius = w * 0.65f,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(p.glow4, Color.Transparent),
+                    center = Offset(w * 0.96f, h * 0.74f),
+                    radius = w * 0.55f,
+                ),
+                center = Offset(w * 0.96f, h * 0.74f),
+                radius = w * 0.55f,
+            )
+        }
+    }
+}
+
+/**
+ * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
+ * terang + bayangan lembut. Bukan panel solid.
+ */
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(22.dp),
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val p = NfdColors
+    val hazeState = LocalHazeState.current
+    val glassModifier = if (hazeState != null) {
+        Modifier.hazeGlass(
+            input = HazeInput.Sources(hazeState),
+            style = GlassStyle.regular.then {
+                tint(p.glass)
+                shape(shape)
+            },
+        )
+    } else {
+        // Fallback tanpa Haze: permukaan translusen + border terang.
+        Modifier.background(p.glass, shape)
+    }
+    Box(
+        modifier = modifier
+            .then(glassModifier)
+            .border(1.dp, p.edge, shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {
+        content()
+    }
+}
+
+/** Radius kartu kaca standar file desain (26dp untuk panel besar). */
+fun glassShape(radius: Dp = 22.dp): Shape = RoundedCornerShape(radius)
