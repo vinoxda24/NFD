@@ -31,8 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -501,9 +500,9 @@ fun NfdGroupChat(
     var input by remember { mutableStateOf("") }
     // v0.1.6: topik Tanya Jawab (dulu di kartu daftar grup).
     var qaTopic by remember { mutableStateOf("") }
-    // v0.1.8: panel kontrol grup default TERLIPAT — panel lama
-    // menutupi layar, pesan hampir tidak kelihatan. Bar kecil
-    // "Kontrol grup" saja yang tampil; ketuk untuk buka/tutup.
+    // v0.1.8: panel kontrol grup DISEMBUNYIKAN dari layar chat —
+    // dibuka lewat ikon gerigi di header (sejajar avatar grup),
+    // ketuk lagi untuk tutup. Pesan dapat ruang layar utama.
     var controlsOpen by remember { mutableStateOf(false) }
     // Menu long-press gelembung: Salin (+ Edit untuk pesan sendiri).
     var msgMenu by remember { mutableStateOf<LocalGroupMessage?>(null) }
@@ -641,6 +640,26 @@ fun NfdGroupChat(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
+            // v0.1.8: ikon seting (gerigi) SEJAJAR dengan ikon grup
+            // (avatar) di header — ketuk untuk buka/tutup kontrol
+            // grup. Panel kontrol disembunyikan dari layar chat.
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(p.glassSoft)
+                    .border(1.dp, p.edge, CircleShape)
+                    .clickable { controlsOpen = !controlsOpen },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = if (controlsOpen) "Tutup kontrol grup" else "Buka kontrol grup",
+                    tint = p.ink,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Row(
@@ -665,53 +684,17 @@ fun NfdGroupChat(
             )
         }
         }
-        // v0.1.8: KONTROL GRUP default TERLIPAT — panel v0.1.6
-        // selalu terbuka dan menutupi layar, pesan hampir tidak
-        // kelihatan. Hanya bar kecil "Kontrol grup" + chevron yang
-        // tampil; ketuk buka/tutup. Isi kontrol sama persis, hanya
-        // tersusun lebih rapat saat terbuka.
+        // v0.1.8 (koreksi): panel kontrol DISEMBUNYIKAN — tidak
+        // tampil di halaman chat grup. Dibuka lewat ikon gerigi di
+        // header (sejajar avatar grup); ketuk lagi untuk tutup.
+        // Isi kontrol sama persis, hanya tersusun lebih rapat.
+        if (controlsOpen) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(p.glassSoft)
-                    .border(1.dp, p.edge, RoundedCornerShape(12.dp))
-                    .clickable { controlsOpen = !controlsOpen }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Kontrol grup",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp, color = p.ink,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = when (group.transportMode) {
-                        "bridge" -> "Bridge"
-                        "realtime" -> "SKY"
-                        else -> "WebView"
-                    } + " · ${group.relayRounds}×" + if (group.qaMode) " · Tanya Jawab" else "",
-                    fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = if (controlsOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = if (controlsOpen) "Tutup kontrol grup" else "Buka kontrol grup",
-                    tint = p.inkSoft,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            if (controlsOpen) {
-            Column(
-                modifier = Modifier.padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
             Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
