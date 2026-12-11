@@ -84,6 +84,7 @@ fun ObrolanPage(
     onSendAgentMessage: (NfdAgent, String) -> Unit,
     onRunDiscussion: (String) -> Unit,
     onClearAgentLog: (NfdAgent) -> Unit,
+    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     var activePeer by remember { mutableStateOf(0) }
@@ -110,6 +111,7 @@ fun ObrolanPage(
     ) {
         SectionHead(
             title = { SerifTitle("Obrolan ", "agen") },
+            onOpenGlassLab = onOpenGlassLab,
         )
         GlassCard(shape = RoundedCornerShape(26.dp)) {
             Column {
@@ -318,6 +320,7 @@ fun AktivitasPage(
     dailyActivity: List<DailyActivityPoint>,
     feedItems: List<FeedItem>,
     telemetry: HomeTelemetry? = null,
+    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     Column(
@@ -326,6 +329,12 @@ fun AktivitasPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // v0.1.7: judul halaman + gerigi Lab Kaca di depannya
+        // (perintah Bos) — seperti judul di halaman lain.
+        SectionHead(
+            title = { SerifTitle("Aktivitas", "") },
+            onOpenGlassLab = onOpenGlassLab,
+        )
         // Kartu statistik TETAP ADA di halaman Aktivitas (koreksi Bos):
         // 4 kartu di atas, lalu grafik 7 hari, lalu umpan kejadian.
         // v0.1.6: judul "Aktivitas tujuh hari" + subtitle-nya DIHAPUS

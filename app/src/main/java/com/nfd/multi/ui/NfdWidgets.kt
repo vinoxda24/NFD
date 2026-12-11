@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -236,8 +239,16 @@ fun StatusPill(status: String, modifier: Modifier = Modifier) {
 
 /** Judul halaman (file: .view-head h2 + p). */
 @Composable
-fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
+fun SectionHead(
+    title: @Composable () -> Unit,
+    subtitle: String = "",
+    /** v0.1.7: ikon gerigi Lab Kaca di depan judul halaman (perintah
+     *  Bos) — menggantikan ikon sliders di kanan atas TopBar. */
+    onOpenGlassLab: (() -> Unit)? = null,
+) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
     // v0.1.1: susun VERTIKAL seperti .view-head Baru 6 saat layar
     // sempit (flex-wrap: wrap) — judul dapat lebar penuh sehingga
     // tidak terjepit jadi "Grup & broadca st"; subtitle di bawahnya.
@@ -246,7 +257,42 @@ fun SectionHead(title: @Composable () -> Unit, subtitle: String = "") {
             .fillMaxWidth()
             .padding(horizontal = 4.dp),
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) { title() }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onOpenGlassLab != null) {
+                // v0.1.7: gerigi dikasih BACKGROUND KACA BULAT —
+                // lingkaran kaca (translusen + blur Haze + border
+                // tipis, seperti kartu kaca) di belakang ikon gerigi.
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (hazeState != null) {
+                                Modifier.hazeChild(state = hazeState) {
+                                    blurRadius = lab.blurDp.dp
+                                    backgroundColor = p.glass.copy(alpha = lab.glassAlpha)
+                                    noiseFactor = 0f
+                                }
+                            } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
+                        )
+                        .border(1.dp, p.edge, CircleShape)
+                        .clickable(onClick = onOpenGlassLab),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "Lab Kaca",
+                        tint = p.gold,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Box(modifier = Modifier.weight(1f)) { title() }
+        }
         if (subtitle.isNotBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(

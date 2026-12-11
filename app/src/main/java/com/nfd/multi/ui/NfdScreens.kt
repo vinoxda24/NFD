@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -171,7 +170,6 @@ fun NfdHome(
                     onTabSelected = onTabSelected,
                     onSyncQuotas = actions.onSyncQuotas,
                     syncing = syncing,
-                    onOpenGlassLab = { showGlassLab = true },
                 )
                 // SATU scrollable vertikal per layar (perbaikan crash
                 // v0.1.1): halaman mengatur scroll-nya sendiri di dalam
@@ -187,6 +185,7 @@ fun NfdHome(
                                 accounts = accounts,
                                 onAgentsChanged = actions.onAgentsChanged,
                                 onChangeAccountPhoto = actions.onChangeAccountPhoto,
+                                onOpenGlassLab = { showGlassLab = true },
                             )
                             NfdTab.AKUN -> AkunPage(
                                 accounts = accounts,
@@ -200,6 +199,7 @@ fun NfdHome(
                                 onChangeAccountPhoto = actions.onChangeAccountPhoto,
                                 onExportBackup = actions.onExportBackup,
                                 onImportBackup = actions.onImportBackup,
+                                onOpenGlassLab = { showGlassLab = true },
                             )
                             NfdTab.GRUP -> GrupPage(
                                 groups = groups,
@@ -223,6 +223,7 @@ fun NfdHome(
                                 onOpenGroupChat = actions.onOpenGroupChat,
                                 onChangeGroupPhoto = actions.onChangeGroupPhoto,
                                 onStopRelay = actions.onStopRelay,
+                                onOpenGlassLab = { showGlassLab = true },
                             )
                             NfdTab.OBROLAN -> ObrolanPage(
                                 agents = agents,
@@ -232,6 +233,7 @@ fun NfdHome(
                                 onSendAgentMessage = actions.onSendAgentMessage,
                                 onRunDiscussion = actions.onRunDiscussion,
                                 onClearAgentLog = actions.onClearAgentLog,
+                                onOpenGlassLab = { showGlassLab = true },
                             )
                             NfdTab.AKTIVITAS -> AktivitasPage(
                                 accounts = accounts,
@@ -240,6 +242,7 @@ fun NfdHome(
                                 dailyActivity = dailyActivity,
                                 feedItems = feedItems,
                                 telemetry = telemetry,
+                                onOpenGlassLab = { showGlassLab = true },
                             )
                         }
                 }
@@ -273,7 +276,6 @@ private fun TopBar(
     onTabSelected: (NfdTab) -> Unit,
     onSyncQuotas: () -> Unit,
     syncing: Boolean,
-    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -299,7 +301,11 @@ private fun TopBar(
                     } else Modifier.background(p.glass.copy(alpha = lab.glassAlpha), CircleShape)
                 )
                 .border(1.dp, p.edge, CircleShape)
-                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                // v0.1.7: ikon setingan PINDAH dari kanan atas ke depan
+                // judul halaman — padding ujung disamakan kiri/kanan
+                // (16dp) supaya pil "Sinkron kuota" rapi dan pas di
+                // ujung kanan, tanpa ruang kosong bekas ikon.
+                .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -346,19 +352,6 @@ private fun TopBar(
                     glass = true,
                     enabled = !syncing,
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                // Lab Kaca (seperti Velix): atur blur, opasitas, glow, scrim.
-                IconButton(
-                    onClick = onOpenGlassLab,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Lab Kaca",
-                        tint = p.gold,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
             }
         }
     }
@@ -514,6 +507,7 @@ private fun AgenPage(
     accounts: List<MuseAccount>,
     onAgentsChanged: (List<NfdAgent>) -> Unit,
     onChangeAccountPhoto: (MuseAccount) -> Unit = {},
+    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     var name by remember { mutableStateOf("") }
@@ -534,6 +528,7 @@ private fun AgenPage(
     ) {
         SectionHead(
             title = { SerifTitle("Agen ", "pilihanmu") },
+            onOpenGlassLab = onOpenGlassLab,
         )
         // Kartu agen, 2 kolom.
         agents.chunked(2).forEach { row ->
@@ -839,6 +834,7 @@ private fun AkunPage(
     onChangeAccountPhoto: (MuseAccount) -> Unit = {},
     onExportBackup: () -> Unit = {},
     onImportBackup: () -> Unit = {},
+    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     val context = LocalContext.current
@@ -862,6 +858,7 @@ private fun AkunPage(
     ) {
         SectionHead(
             title = { SerifTitle("${accounts.size} ", "akun") },
+            onOpenGlassLab = onOpenGlassLab,
         )
         // Toolbar (file: .toolbar).
         GlassCard(shape = RoundedCornerShape(26.dp)) {
@@ -1110,6 +1107,7 @@ private fun GrupPage(
     onOpenGroupChat: (LocalGroup, String?) -> Unit,
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onStopRelay: () -> Unit,
+    onOpenGlassLab: () -> Unit = {},
 ) {
     val p = NfdColors
     var showCreate by remember { mutableStateOf(false) }
@@ -1142,6 +1140,7 @@ private fun GrupPage(
     ) {
         SectionHead(
             title = { SerifTitle("Grup & ", "broadcast") },
+            onOpenGlassLab = onOpenGlassLab,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
