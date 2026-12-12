@@ -697,7 +697,9 @@ fun NfdGroupChat(
             .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
     ) {
         NfdBackground()
-        Column(
+    }
+    // v0.1.14: konten di luar sumber Haze (lihat NfdScreens).
+    Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()

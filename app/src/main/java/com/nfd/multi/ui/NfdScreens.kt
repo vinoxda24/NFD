@@ -153,14 +153,20 @@ fun NfdHome(
     val hazeState = LocalHazeState.current
     var showGlassLab by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
-        // Lapisan sumber blur: latar + konten scroll.
+        // v0.1.14 (FerDo, bukti screenshot Bos): SUMBER Haze HANYA
+        // background. Dulu konten scroll ikut di dalam sumber, jadi
+        // kartu/top bar (hazeChild di dalam sumbernya sendiri) tidak
+        // pernah blur — hanya dock di luar sumber yang mengikuti
+        // slider. Sekarang konten saudara di atas sumber: semua
+        // permukaan kaca blur background yang sama.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier)
         ) {
             NfdBackground()
-            Column(
+        }
+        Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
@@ -251,7 +257,6 @@ fun NfdHome(
                             )
                         }
                 }
-            }
         }
         // Dock kaca bawah (file: .dock) — melayang di atas konten.
         // v0.1.4: lencana angka tab DIMUNCULIN LAGI (perintah Bos,
