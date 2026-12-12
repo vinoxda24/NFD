@@ -15,6 +15,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -435,6 +436,50 @@ object WallpaperBitmap {
     }
 }
 
+
+/** v0.1.13 (FerDo): blur wallpaper NYATA di bitmap.
+ * Akar "tidak berubah": Modifier.blur Compose hanya bekerja di
+ * API 31+ dan diam-diam no-op di bawahnya; menaikkan radiusnya
+ * (+50% v0.1.12) tidak akan pernah kelihatan di perangkat itu.
+ * Sekarang bitmap wallpaper di-downscale lalu di-box-blur manual
+ * (3 pass) sesuai slider — bekerja di semua API, dan hasilnya
+ * di-cache per langkah slider 5% supaya tidak blur ulang tiap frame. */
+suspend fun blurredWallpaper(src: Bitmap, glowAlpha: Float): Bitmap =
+    withContext(Dispatchers.Default) {
+        val targetW = 270
+        val scale = targetW.toFloat() / src.width.coerceAtLeast(1)
+        var bmp = if (scale < 1f) Bitmap.createScaledBitmap(
+            src, targetW, (src.height * scale).toInt().coerceAtLeast(1), true,
+        ) else src.copy(Bitmap.Config.ARGB_8888, true)
+        // +50% dari v0.1.12 dipertahankan: radius maks ~37.5dp setara
+        // ~28px di lebar 270 pada slider 100%.
+        val radius = (glowAlpha * 28f).toInt()
+        if (radius < 1) return@withContext bmp
+        repeat(3) { bmp = boxBlurPass(bmp, radius) }
+        bmp
+    }
+
+private fun boxBlurPass(src: Bitmap, radius: Int): Bitmap {
+    val w = src.width; val h = src.height
+    val pixels = IntArray(w * h); src.getPixels(pixels, 0, w, 0, 0, w, h)
+    val tmp = IntArray(w * h); val out = IntArray(w * h)
+    fun blurLine(get: (Int) -> Int, set: (Int, Int) -> Unit, n: Int) {
+        var r = 0; var g = 0; var b = 0
+        val win = radius * 2 + 1
+        for (i in -radius..radius) { val c = get(i.coerceIn(0, n - 1)); r += (c shr 16) and 0xFF; g += (c shr 8) and 0xFF; b += c and 0xFF }
+        for (x in 0 until n) {
+            set(x, (0xFF shl 24) or ((r / win) shl 16) or ((g / win) shl 8) or (b / win))
+            val cOut = get((x - radius).coerceIn(0, n - 1)); val cIn = get((x + radius + 1).coerceIn(0, n - 1))
+            r += ((cIn shr 16) and 0xFF) - ((cOut shr 16) and 0xFF)
+            g += ((cIn shr 8) and 0xFF) - ((cOut shr 8) and 0xFF)
+            b += (cIn and 0xFF) - (cOut and 0xFF)
+        }
+    }
+    for (y in 0 until h) blurLine({ x -> pixels[y * w + x] }, { x, c -> tmp[y * w + x] = c }, w)
+    for (x in 0 until w) blurLine({ y -> tmp[y * w + x] }, { y, c -> out[y * w + x] = c }, h)
+    return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
+}
+
 /**
  * Background kaca + blur di balik kartu kaca (v0.1.7: CAHAYA
  * DIHAPUS TOTAL, perintah Bos). Dulu ada 3 lapis cahaya radial
@@ -462,8 +507,12 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     // BLUR, bukan kontras/visibilitas): blur maksimal naik 50%,
     // 25 dp -> 37.5 dp — di nilai slider yang sama, background
     // utama 50% lebih blur. Gema wallpaper tetap 0.20.
-    val wallpaperBlur = (lab.glowAlpha * 37.5f).dp
     val wallpaper = WallpaperBitmap.bitmap
+    val glowStep = (lab.glowAlpha * 20).toInt()
+    val blurred by produceState<Bitmap?>(null, wallpaper, glowStep) {
+        value = wallpaper?.let { blurredWallpaper(it, glowStep / 20f) }
+    }
+    val bgBitmap = blurred ?: wallpaper
     Box(modifier = modifier.fillMaxSize()) {
         // v0.1.11 (perintah Bos, bukti video): LAPIS DASAR GELAP
         // OPAK — warna dasar gelap Salt, dekat-hitam. Sebelumnya
@@ -484,14 +533,12 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // Lapis dasar: wallpaper HP asli — tekstur nyata untuk Haze.
         // Tanpa ini, di balik kartu kaca cuma warna datar dan blur
         // tidak pernah kelihatan (akar masalah v0.1.7).
-        if (wallpaper != null) {
+        if (bgBitmap != null) {
             Image(
-                bitmap = wallpaper.asImageBitmap(),
+                bitmap = bgBitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(wallpaperBlur),
+                modifier = Modifier.fillMaxSize(),
             )
         }
         // Scrim gelap — keterbacaan nomor satu.
@@ -505,15 +552,13 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // walau scrim 100%: tanpa ini scrim opak menutup wallpaper
         // total dan blur jadi tidak kelihatan lagi. Ini wallpaper
         // Bos sendiri, bukan cahaya/glow tambahan.
-        if (wallpaper != null) {
+        if (bgBitmap != null) {
             Image(
-                bitmap = wallpaper.asImageBitmap(),
+                bitmap = bgBitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alpha = 0.20f,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(wallpaperBlur),
+                modifier = Modifier.fillMaxSize(),
             )
         }
         // v0.1.7 (koreksi): SELUBUNG KACA DIPERKUAT supaya background
