@@ -480,6 +480,28 @@ private fun boxBlurPass(src: Bitmap, radius: Int): Bitmap {
     return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
 }
 
+
+/** v0.1.15: bila wallpaper tidak terbaca (live wallpaper/izin OEM),
+ * background tetap punya tekstur Salt untuk di-blur — bukan polos. */
+fun saltArtworkBitmap(): Bitmap {
+    val w = 270; val h = 540
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    canvas.drawColor(android.graphics.Color.rgb(18, 16, 28))
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val blobs = listOf(
+        Triple(60f, 110f, android.graphics.Color.rgb(214, 164, 92)),
+        Triple(220f, 200f, android.graphics.Color.rgb(124, 108, 196)),
+        Triple(90f, 380f, android.graphics.Color.rgb(86, 150, 140)),
+        Triple(230f, 470f, android.graphics.Color.rgb(196, 120, 84)),
+    )
+    for ((x, y, c) in blobs) {
+        paint.shader = android.graphics.RadialGradient(x, y, 170f, c, android.graphics.Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawCircle(x, y, 170f, paint)
+    }
+    return bmp
+}
+
 /**
  * Background kaca + blur di balik kartu kaca (v0.1.7: CAHAYA
  * DIHAPUS TOTAL, perintah Bos). Dulu ada 3 lapis cahaya radial
@@ -507,7 +529,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     // BLUR, bukan kontras/visibilitas): blur maksimal naik 50%,
     // 25 dp -> 37.5 dp — di nilai slider yang sama, background
     // utama 50% lebih blur. Gema wallpaper tetap 0.20.
-    val wallpaper = WallpaperBitmap.bitmap
+    val wallpaper = WallpaperBitmap.bitmap ?: remember { saltArtworkBitmap() }
     val glowStep = (lab.glowAlpha * 20).toInt()
     val blurred by produceState<Bitmap?>(null, wallpaper, glowStep) {
         value = wallpaper?.let { blurredWallpaper(it, glowStep / 20f) }
@@ -557,7 +579,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 bitmap = bgBitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.20f,
+                alpha = 0.38f,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -574,9 +596,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.16f),
-                            Color.White.copy(alpha = 0.12f),
-                            Color.White.copy(alpha = 0.15f),
+                            Color.White.copy(alpha = 0.07f),
+                            Color.White.copy(alpha = 0.05f),
+                            Color.White.copy(alpha = 0.06f),
                         ),
                     ),
                 ),
