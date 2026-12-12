@@ -2081,6 +2081,18 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text("Lab Kaca", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+                // v0.1.13 (FerDo, perintah Bos): preset sekali tap ala
+                // Salt + panel diagnostik nilai efektif — biar tidak
+                // nebak-nebak lagi kenapa blur tidak berubah.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NfdButton(text = "Salt Gelap", onClick = { GlassLabState.update(context, lab.copy(blurDp = 28f, glassAlpha = 0.62f, glowAlpha = 0.9f, bottomBlurDp = 20f, scrimAlpha = 0.72f)) })
+                    NfdButton(text = "Netral", onClick = { GlassLabState.update(context, lab.copy(blurDp = 25f, glassAlpha = 0.72f, glowAlpha = 0.75f, bottomBlurDp = 16f, scrimAlpha = 0.60f)) })
+                    NfdButton(text = "Terang", onClick = { GlassLabState.update(context, lab.copy(blurDp = 20f, glassAlpha = 0.82f, glowAlpha = 0.55f, bottomBlurDp = 12f, scrimAlpha = 0.35f)) })
+                }
+                Text(
+                    text = "Diagnostik: Android API ${Build.VERSION.SDK_INT} • wallpaper ${if (WallpaperBitmap.bitmap != null) "termuat" else "BELUM termuat"} • blur latar efektif ${(lab.glowAlpha * 100).toInt()}% (bitmap) • blur kaca ${lab.blurDpEfektif.toInt()} dp • dock ${lab.bottomBlurDpEfektif.toInt()} dp",
+                    fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                )
                 GlassLabSlider(
                     label = "Besar blur",
                     valueText = "${lab.blurDp.toInt()} dp",
